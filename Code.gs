@@ -17,6 +17,13 @@ const SHEET_OUT = 'บันทึกออกนอกพื้นที่';
 const SHEET_HOL = 'วันหยุด';
 const SHEET_AUDIT = 'บันทึกการแก้ไข';
 const PHOTO_FOLDER = 'ภาพยืนยันลงเวลา_สกป_ชุมพลบุรี';
+const SHEET_PDPA = 'บันทึกการยินยอม PDPA';
+// ฉบับข้อความยินยอม  ถ้าแก้ข้อความใน index.html ให้เพิ่มเลขนี้ และ PDPA_VERSION ใน index.html ให้ตรงกัน
+// พนักงานทุกคนจะต้องกดยอมรับใหม่ 1 ครั้ง
+const PDPA_VERSION = '1';
+const PDPA_HEADERS = ['วันเวลาที่บันทึก', 'รหัสพนักงาน', 'ชื่อ-สกุล', 'แผนก', 'รหัสเครื่อง (6 ตัวท้าย)', 'ฉบับข้อความ', 'ผล', 'เบราว์เซอร์', 'เวลาที่กดยอมรับบนมือถือ'];
+// รูปเข้ารหัส: ไฟล์ใน Drive เป็นตัวอักษรอ่านไม่ออก ต้องเปิดผ่านแอป (ผู้ดูแล + PIN) เท่านั้น
+const PHOTO_ENC_MAGIC = 'SKPENC1';
 
 const DEFAULTS = {
   COOP_LAT: '15.349312',
@@ -139,7 +146,8 @@ function getConfig() {
     outingStart: c.OUTING_START,
     outingEnd: c.OUTING_END,
     minCheckoutGapMins: MIN_CHECKOUT_GAP_MINS,
-    minOutingReturnMins: MIN_OUTING_RETURN_MINS
+    minOutingReturnMins: MIN_OUTING_RETURN_MINS,
+    pdpaVersion: PDPA_VERSION
   };
 }
 function publicConfig() { return getConfig(); }
@@ -298,7 +306,7 @@ function handleLogin(d) {
   if (!validDeviceId(deviceId)) fail('ไม่พบรหัสเครื่อง กรุณาโหลดหน้าเว็บใหม่');
   checkLockout('login:' + empId);
 
-  return withLock(() => {
+  const res = withLock(() => {
     const { sh, rows } = loadEmployees();
     const emp = findEmp(rows, empId);
     if (!emp) { recordFail('login:' + empId); fail('รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง'); }
@@ -346,6 +354,8 @@ function handleLogin(d) {
     if (movedDevice) audit(emp.id, 'ย้ายเครื่องเอง (ใช้รหัสผ่าน)', 'เครื่องเดิม ' + emp.deviceId.slice(-6) + ' → เครื่องใหม่ ' + deviceId.slice(-6) + ' | ' + String(d.browser || '').slice(0, 40));
     return { ok: true, token, firstTime, movedDevice, profile: publicEmp(emp) };
   });
+  res.pdpaOk = hasConsent(res.profile, deviceId) || recordConsent(res.profile, d);
+  return res;
 }
 
 function handleLogout(d) {
@@ -381,7 +391,8 @@ function handleMe(d) {
   const since = shiftDate(today, -62);
   const logs = readLogs().filter((l) => l.empId === emp.id && l.date >= since);
   const outings = readOutings().filter((o) => o.empId === emp.id && o.date >= since);
-  return { ok: true, profile: publicEmp(emp), today, logs, outings, holidays: loadHolidays(), config: publicConfig(), serverTime: nowTimeStr() };
+  const pdpaOk = hasConsent(emp, d.deviceId) || recordConsent(emp, d);
+  return { ok: true, pdpaOk, profile: publicEmp(emp), today, logs, outings, holidays: loadHolidays(), config: publicConfig(), serverTime: nowTimeStr() };
 }
 
 // =====================================================================
@@ -389,6 +400,7 @@ function handleMe(d) {
 // =====================================================================
 function handleScan(d) {
   const emp = requireEmployee(d);
+  ensureConsent(emp, d);
   const cfg = getConfig();
   const qr = normId(d.qrCode);
   if (qr && qr !== emp.id) fail('บัตรที่สแกน (' + qr + ') ไม่ใช่บัตรของ ' + emp.id + ' ไม่อนุญาตให้สแกนแทนกัน');
@@ -509,6 +521,7 @@ function outStatusText(mins, cfg, dayOff) {
 // =====================================================================
 function handleOuting(d) {
   const emp = requireEmployee(d);
+  ensureConsent(emp, d);
   const cfg = getConfig();
   const geo = checkGeo(d, cfg);
   const photo = checkPhoto(d, cfg);
@@ -623,7 +636,14 @@ function handleAdminPhoto(d) {
   while (parents.hasNext()) { if (parents.next().getName() === PHOTO_FOLDER) inFolder = true; }
   if (!inFolder) fail('ไม่อนุญาตให้เปิดไฟล์นี้');
   const blob = file.getBlob();
-  return { ok: true, dataUrl: 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes()) };
+  if (/^text\//.test(blob.getContentType())) {
+    const text = blob.getDataAsString();
+    if (!isEncryptedText(text)) fail('ไฟล์นี้ไม่ใช่รูป');
+    const p = decryptPhoto(text);
+    return { ok: true, encrypted: true, dataUrl: 'data:' + p.mime + ';base64,' + Utilities.base64Encode(p.bytes) };
+  }
+  // รูปเก่าก่อนเปิดการเข้ารหัส
+  return { ok: true, encrypted: false, dataUrl: 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes()) };
 }
 
 // ผู้ดูแลบันทึก/แก้เวลาแทนพนักงาน (ไม่ผูกเครื่อง ไม่ตรวจ GPS) และเก็บประวัติการแก้ไข
@@ -797,6 +817,41 @@ function handleAdminSetConfig(d) {
 }
 
 // =====================================================================
+//  PDPA: หลักฐานการยินยอม (ชีต "บันทึกการยินยอม PDPA")
+//  1 แถว ต่อ พนักงาน 1 คน + มือถือ 1 เครื่อง + ข้อความ 1 ฉบับ
+// =====================================================================
+function hasConsent(emp, deviceId) {
+  const sh = ss().getSheetByName(SHEET_PDPA);
+  if (!sh) return false;
+  const tail = String(deviceId || '').trim().slice(-6);
+  return readRows(sh, PDPA_HEADERS.length).some((r) =>
+    normId(r[1]) === emp.id && String(r[4]).trim() === tail && String(r[5]).trim() === PDPA_VERSION);
+}
+
+// บันทึกเมื่อหน้าเว็บส่งมาว่ากดยอมรับแล้ว (ฉบับตรงกัน)  คืนค่า true ถ้ามีหลักฐานแล้ว
+function recordConsent(emp, d) {
+  const p = (d && d.pdpa) || {};
+  if (p.accepted !== true || String(p.version || '') !== PDPA_VERSION) return false;
+  const deviceId = String(d.deviceId || '').trim();
+  withLock(() => {
+    if (hasConsent(emp, deviceId)) return;
+    const sh = sheetWithHeaders(SHEET_PDPA, PDPA_HEADERS);
+    appendRowText(sh, [
+      Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'), emp.id, emp.name, emp.dept,
+      deviceId.slice(-6), PDPA_VERSION, 'ยินยอม', String(d.browser || p.browser || '').slice(0, 60),
+      String(p.acceptedAt || '').slice(0, 40)
+    ]);
+  });
+  return true;
+}
+
+// สแกน/แจ้งออก ต้องมีหลักฐานการยินยอมก่อน
+function ensureConsent(emp, d) {
+  if (hasConsent(emp, d.deviceId) || recordConsent(emp, d)) return;
+  fail('กรุณาอ่านและกดยอมรับเรื่องข้อมูลส่วนบุคคล (PDPA) ก่อนใช้งาน ถ้าไม่เห็นกล่องข้อความ กรุณาปิดแล้วเปิดหน้าเว็บใหม่', { needConsent: true });
+}
+
+// =====================================================================
 //  ตรวจ GPS และรูป
 // =====================================================================
 function checkGeo(d, cfg) {
@@ -848,9 +903,114 @@ function photoFolder() {
 function savePhotoToDrive(dataUrl, date, time, suffix) {
   const m = dataUrl.match(/^data:(image\/[a-z]+);base64,(.*)$/);
   const bytes = Utilities.base64Decode(m[2]);
-  const name = date + '_' + time.replace(':', '-') + '_' + suffix + '.jpg';
-  const file = photoFolder().createFile(Utilities.newBlob(bytes, m[1], name));
+  // เก็บเป็นไฟล์ข้อความที่เข้ารหัสแล้ว เปิดดูใน Drive จะเห็นแต่ตัวอักษร ไม่เห็นหน้า
+  const name = date + '_' + time.replace(':', '-') + '_' + suffix + '.enc.txt';
+  const file = photoFolder().createFile(Utilities.newBlob(encryptPhoto(bytes, m[1]), 'text/plain', name));
   return file.getUrl();
+}
+
+// ---------------------------------------------------------------------
+//  เข้ารหัสรูป
+//  กุญแจอยู่ใน Script properties ชื่อ PHOTO_KEY (ระบบสร้างให้เองครั้งแรก)
+//  ห้ามลบหรือแก้ PHOTO_KEY  ถ้ากุญแจหาย รูปที่เข้ารหัสไว้จะเปิดไม่ได้อีกเลย
+//  วิธี: HMAC-SHA512 แบบนับเลข (CTR) สร้างชุดตัวเลขสุ่มมา XOR กับรูป + HMAC-SHA256 ตรวจว่าไฟล์ไม่ถูกแก้
+//  รูปแบบไฟล์: SKPENC1:<ชนิดรูป>\n<base64 ของ nonce(16) + mac(32) + ข้อมูลที่เข้ารหัส>
+// ---------------------------------------------------------------------
+function photoMasterKey() {
+  const props = PropertiesService.getScriptProperties();
+  let k = props.getProperty('PHOTO_KEY');
+  if (k) return k;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    k = props.getProperty('PHOTO_KEY');
+    if (!k) {
+      k = newSecret();
+      props.setProperty('PHOTO_KEY', k);
+      audit('ระบบ', 'สร้างกุญแจเข้ารหัสรูป PHOTO_KEY', 'ห้ามลบ ควรจดสำรองไว้ในที่ปลอดภัย');
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  return k;
+}
+function hmacBytes(alg, value, key) {
+  return Utilities.computeHmacSignature(alg, value, key);
+}
+function textBytes(t) { return Utilities.newBlob(String(t)).getBytes(); }
+function photoKeys() {
+  const master = textBytes(photoMasterKey());
+  return {
+    enc: hmacBytes(Utilities.MacAlgorithm.HMAC_SHA_256, textBytes('photo-enc'), master),
+    mac: hmacBytes(Utilities.MacAlgorithm.HMAC_SHA_256, textBytes('photo-mac'), master)
+  };
+}
+// XOR ข้อมูลกับชุดตัวเลขที่สร้างจาก กุญแจ + nonce  (ใช้ทั้งตอนเข้ารหัสและถอดรหัส)
+function xorStream(bytes, encKey, nonce) {
+  const out = new Array(bytes.length);
+  const block = nonce.concat([0, 0, 0, 0]);
+  const n = nonce.length;
+  let stream = null;
+  for (let i = 0; i < bytes.length; i++) {
+    const j = i % 64;
+    if (j === 0) {
+      const c = i / 64;
+      block[n] = (c >>> 24) & 255; block[n + 1] = (c >>> 16) & 255; block[n + 2] = (c >>> 8) & 255; block[n + 3] = c & 255;
+      stream = hmacBytes(Utilities.MacAlgorithm.HMAC_SHA_512, block.map((b) => (b > 127 ? b - 256 : b)), encKey);
+    }
+    out[i] = ((bytes[i] ^ stream[j]) << 24) >> 24;   // ให้อยู่ในช่วง byte ของ Apps Script (-128..127)
+  }
+  return out;
+}
+function encryptPhoto(bytes, mime) {
+  const keys = photoKeys();
+  const nonce = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Date.now()).slice(0, 16);
+  const ct = xorStream(bytes, keys.enc, nonce);
+  const mac = hmacBytes(Utilities.MacAlgorithm.HMAC_SHA_256, nonce.concat(ct), keys.mac);
+  return PHOTO_ENC_MAGIC + ':' + String(mime || 'image/jpeg') + '\n' + Utilities.base64Encode(nonce.concat(mac, ct));
+}
+function isEncryptedText(text) { return String(text || '').indexOf(PHOTO_ENC_MAGIC + ':') === 0; }
+function decryptPhoto(text) {
+  const nl = text.indexOf('\n');
+  const mime = text.slice(PHOTO_ENC_MAGIC.length + 1, nl);
+  if (!/^image\/[a-z]+$/.test(mime)) fail('ไฟล์รูปเสียหาย');
+  const all = Utilities.base64Decode(text.slice(nl + 1).trim());
+  const nonce = all.slice(0, 16), mac = all.slice(16, 48), ct = all.slice(48);
+  const keys = photoKeys();
+  const check = hmacBytes(Utilities.MacAlgorithm.HMAC_SHA_256, nonce.concat(ct), keys.mac);
+  let diff = 0;
+  for (let i = 0; i < 32; i++) diff |= (check[i] ^ mac[i]) & 255;
+  if (diff !== 0) fail('เปิดรูปไม่ได้: กุญแจ PHOTO_KEY ไม่ตรงกับตอนบันทึก หรือไฟล์ถูกแก้ไข');
+  return { mime, bytes: xorStream(ct, keys.enc, nonce) };
+}
+
+// เรียกเองใน Apps Script ครั้งเดียว (กดรันซ้ำได้ถ้าหมดเวลา): เข้ารหัสรูปเก่าที่ยังเป็นรูปปกติ
+// สร้างไฟล์เข้ารหัสใหม่ แก้ลิงก์ในชีตให้ชี้ไฟล์ใหม่ แล้วย้ายไฟล์รูปเดิมลงถังขยะ
+function encryptOldPhotos() {
+  const started = Date.now();
+  const sheets = [SHEET_LOG, SHEET_OUT].map((n) => ss().getSheetByName(n)).filter(Boolean);
+  const files = photoFolder().getFiles();
+  let done = 0, skipped = 0, left = false;
+  while (files.hasNext()) {
+    if (Date.now() - started > 4.5 * 60 * 1000) { left = true; break; }
+    const f = files.next();
+    const type = f.getMimeType();
+    if (!/^image\//.test(type) || f.isTrashed()) { skipped++; continue; }
+    try {
+      const enc = encryptPhoto(f.getBlob().getBytes(), type);
+      const name = f.getName().replace(/\.(jpe?g|png|webp)$/i, '') + '.enc.txt';
+      const nf = photoFolder().createFile(Utilities.newBlob(enc, 'text/plain', name));
+      const oldId = f.getId(), newId = nf.getId();
+      sheets.forEach((sh) => sh.createTextFinder(oldId).replaceAllWith(newId));
+      f.setTrashed(true);
+      done++;
+    } catch (e) {
+      console.warn('เข้ารหัสไม่สำเร็จ ' + f.getName() + ' ' + e);
+    }
+  }
+  SpreadsheetApp.flush();
+  audit('ระบบ', 'เข้ารหัสรูปเก่า', 'สำเร็จ ' + done + ' ไฟล์' + (left ? ' (ยังเหลือ กรุณากดรันอีกครั้ง)' : ' (ครบแล้ว)'));
+  Logger.log('เข้ารหัสแล้ว ' + done + ' ไฟล์' + (left ? '  ยังไม่ครบ กรุณากด Run อีกครั้ง' : '  ครบทุกไฟล์แล้ว'));
 }
 function trashPhoto(url) {
   const id = driveIdFromUrl(url);

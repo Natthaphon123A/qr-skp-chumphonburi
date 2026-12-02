@@ -652,6 +652,7 @@ input[type="range"].slider:focus-visible {
         </div>
         <ol class="text-sm text-slate-700 space-y-2 list-decimal list-inside leading-relaxed">
           <li>เปิดแอปใน <strong>Safari</strong> (iPhone) หรือ <strong>Chrome</strong> (Android) บนมือถือของตัวเอง</li>
+          <li><strong>ครั้งแรกจะขึ้นกล่อง PDPA:</strong> อ่านว่าสหกรณ์เก็บข้อมูลอะไร ติ๊กช่อง “ข้าพเจ้าได้อ่านและเข้าใจ...” แล้วกด <strong>ยอมรับและเริ่มใช้งาน</strong> ถ้าไม่ติ๊ก จะกดปุ่มอะไรในแอปไม่ได้เลย</li>
           <li>กรอก <strong>รหัสพนักงาน</strong> เช่น <span class="font-num">SKP-001</span></li>
           <li><strong>ครั้งแรก:</strong> ตั้งรหัสผ่านใหม่ของตัวเองในช่องรหัสผ่าน อย่างน้อย 6 ตัว แล้วจำไว้ ห้ามบอกคนอื่น</li>
           <li>ครั้งต่อไป ระบบจำการเข้าสู่ระบบไว้ ไม่ต้องกรอกทุกวัน</li>
@@ -659,6 +660,7 @@ input[type="range"].slider:focus-visible {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
           <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900"><strong>ลืมรหัสผ่าน หรือเปลี่ยนมือถือ:</strong> แจ้งผู้ดูแลให้กด “รีเซ็ตเครื่อง/รหัสผ่าน” แล้วเข้าสู่ระบบบนมือถือของตัวเองและตั้งรหัสใหม่</div>
           <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900"><strong>อย่าล้างประวัติเบราว์เซอร์ / อย่าใช้โหมดไม่ระบุตัวตน:</strong> มือถือจะกลายเป็น “เครื่องใหม่” และต้องให้ผู้ดูแลรีเซ็ต</div>
+          <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 sm:col-span-2"><strong>กล่อง PDPA ขึ้นอีกครั้ง:</strong> เกิดได้เมื่อเปลี่ยนมือถือ เปลี่ยนเบราว์เซอร์ ล้างประวัติ หรือสหกรณ์แก้ข้อความยินยอม ให้อ่านแล้วติ๊กยอมรับใหม่ 1 ครั้ง ระบบเก็บหลักฐานไว้ในชีตของสหกรณ์</div>
         </div>
       </div>
 
@@ -1081,13 +1083,14 @@ input[type="range"].slider:focus-visible {
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="reveal hover-lift rounded-2xl border border-slate-200 p-5 space-y-2">
             <div class="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold">1. ข้อมูลเก็บที่ไหน</div>
-            <h3 class="text-base font-bold text-slate-900">Google Sheets มี 4 แท็บ</h3>
+            <h3 class="text-base font-bold text-slate-900">แท็บในไฟล์ Google Sheets</h3>
             <ul class="text-xs sm:text-sm text-slate-600 space-y-1 list-disc list-inside leading-relaxed">
               <li><strong>รายชื่อพนักงาน:</strong> รหัส ชื่อ แผนก รหัสเครื่องที่ผูก และรหัสผ่านแบบเข้ารหัส (ห้ามแก้คอลัมน์ E–H เอง ให้ใช้ปุ่มรีเซ็ตในแอป)</li>
               <li><strong>วันหยุด:</strong> ใส่วันหยุดนักขัตฤกษ์ในคอลัมน์ A รูปแบบ ค.ศ. เช่น <span class="font-num">2026-12-07</span> วันนั้นจะไม่นับสาย/ออกก่อน</li>
               <li><strong>บันทึกการแก้ไข:</strong> ประวัติทุกครั้งที่ผู้ดูแลบันทึกแทน ลบ รีเซ็ต หรือเปลี่ยนตั้งค่า</li>
               <li><strong>ประวัติลงเวลา:</strong> เวลาเข้า–ออกแต่ละวัน พิกัด ระยะห่าง และลิงก์รูป</li>
               <li><strong>บันทึกออกนอกพื้นที่:</strong> แยกงานสหกรณ์ / ธุระส่วนตัว พร้อมเวลากลับและนาทีรวม</li>
+              <li><strong>บันทึกการยินยอม PDPA:</strong> ระบบสร้างให้เอง 1 แถว ต่อ พนักงาน 1 คน + มือถือ 1 เครื่อง (วันเวลา รหัส ชื่อ 6 ตัวท้ายรหัสเครื่อง ฉบับข้อความ) ใช้เป็นหลักฐาน ห้ามลบ</li>
               <li><strong>สรุป_KPI_โบนัส:</strong> คะแนน เกรด A–D และยอดออกนอกพื้นที่ ครบ 17 คน</li>
             </ul>
           </div>
@@ -1108,7 +1111,7 @@ input[type="range"].slider:focus-visible {
           <div class="reveal hover-lift rounded-2xl border border-slate-200 p-5 space-y-2" style="--d:.24s">
             <div class="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-rose-100 text-rose-800 text-xs font-bold">4. ดูรูป / ลบรายการ</div>
             <h3 class="text-base font-bold text-slate-900">ดูรูป บันทึกแทน และลบ ทำในแอป</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">แท็บประวัติลงเวลา กด <strong>รูปเข้า / รูปออก</strong> เพื่อดูภาพ (รูปไม่เปิดสาธารณะ) ถ้าพนักงานลืมสแกน ใช้ช่อง <strong>บันทึกแทน</strong> ในหน้าสแกน ระบบจะถามเวลา วันที่ และเหตุผล แล้วเก็บประวัติไว้ในชีต “บันทึกการแก้ไข”</p>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">แท็บประวัติลงเวลา กด <strong>รูปเข้า / รูปออก</strong> เพื่อดูภาพ (รูปเข้ารหัสไว้ เปิดใน Google Drive จะเห็นแต่ตัวอักษร ต้องดูผ่านแอปเท่านั้น) ถ้าพนักงานลืมสแกน ใช้ช่อง <strong>บันทึกแทน</strong> ในหน้าสแกน ระบบจะถามเวลา วันที่ และเหตุผล แล้วเก็บประวัติไว้ในชีต “บันทึกการแก้ไข”</p>
           </div>
 
           <div class="reveal hover-lift rounded-2xl border border-violet-200 bg-violet-50/40 p-5 space-y-2 md:col-span-2" style="--d:.28s">
@@ -1124,8 +1127,21 @@ input[type="range"].slider:focus-visible {
             <p class="text-xs text-slate-500">ทุกการตรวจเก็บไว้ในชีต “บันทึกการแก้ไข” หน้า KPI แสดงลา/ราชการ และลืมสแกน แยกจากช่องเข้าสาย</p>
           </div>
 
+          <div class="reveal hover-lift rounded-2xl border-2 border-rose-300 bg-rose-50/40 p-5 space-y-2 md:col-span-2" style="--d:.29s">
+            <div class="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-rose-100 text-rose-800 text-xs font-bold">6. ความปลอดภัยของรูป (สำคัญ)</div>
+            <h3 class="text-base font-bold text-slate-900">รูปถูกเข้ารหัสด้วยกุญแจ PHOTO_KEY ห้ามลบกุญแจนี้</h3>
+            <ul class="text-xs sm:text-sm text-slate-600 space-y-1 list-disc list-inside leading-relaxed">
+              <li>รูปใหม่ทุกรูปเก็บในโฟลเดอร์ Drive เป็นไฟล์ <span class="font-num">.enc.txt</span> ถ้าใครได้ไฟล์ไป เปิดแล้วเห็นแต่ตัวอักษรและตัวเลข ไม่เห็นหน้า</li>
+              <li>กุญแจอยู่ที่ Apps Script › Project Settings › Script properties ชื่อ <span class="font-num">PHOTO_KEY</span> ระบบสร้างให้เองตอนมีคนสแกนครั้งแรก</li>
+              <li><strong>จดค่า PHOTO_KEY สำรองไว้ในที่ปลอดภัย</strong> (เช่น กระดาษในตู้ล็อก) ถ้ากุญแจถูกลบหรือแก้ <strong>รูปทั้งหมดจะเปิดไม่ได้อีกเลย</strong> ไม่มีใครกู้ได้</li>
+              <li>ห้ามส่งค่า PHOTO_KEY ทาง LINE หรืออีเมล ห้ามใส่ไว้ใน GitHub</li>
+              <li>รูปเก่าก่อนอัปเดตยังเป็นรูปปกติ ให้เข้ารหัสครั้งเดียว: Apps Script › เลือกฟังก์ชัน <span class="font-num">encryptOldPhotos</span> › กด Run ถ้าขึ้นว่า “ยังไม่ครบ” ให้กด Run ซ้ำจนขึ้น “ครบทุกไฟล์แล้ว” ลิงก์ในชีตจะเปลี่ยนให้เอง</li>
+            </ul>
+            <p class="text-xs text-slate-500 leading-relaxed">ข้อจำกัด: การเข้ารหัสกันกรณีไฟล์รูปหรือโฟลเดอร์หลุดออกไป แต่ถ้ามีคนรู้ PIN ผู้ดูแล หรือเข้าบัญชี Google ที่เป็นเจ้าของ Apps Script ได้ ก็ยังดูรูปได้ จึงต้องตั้ง PIN ที่เดายาก และเปิดยืนยันตัวตน 2 ขั้นตอนของบัญชี Google</p>
+          </div>
+
           <div class="reveal hover-lift rounded-2xl border border-slate-200 p-5 space-y-2 md:col-span-2" style="--d:.3s">
-            <div class="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">6. ลำดับการอัปเดตระบบ</div>
+            <div class="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">7. ลำดับการอัปเดตระบบ</div>
             <h3 class="text-base font-bold text-slate-900">เวอร์ชัน 3: อัปเดตทั้งสองฝั่งในช่วงเย็น</h3>
             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">หน้าเว็บใหม่กับ Apps Script ใหม่ต้องใช้คู่กัน ให้อัปเดตหลังเลิกงาน: ตั้ง <span class="font-num">ADMIN_PIN</span> ก่อน › Deploy Apps Script (แก้ deployment เดิม เลือก New version) › อัปโหลด index.html › นัดพนักงานเข้าสู่ระบบและตั้งรหัสผ่านพร้อมกันวันถัดไป</p>
           </div>
@@ -1502,6 +1518,18 @@ input[type="range"].slider:focus-visible {
 
 // ==================== ถาม–ตอบ ====================
 const FAQ_ITEMS = [
+  {
+    q: "ขึ้นกล่อง PDPA กดปุ่มอะไรไม่ได้เลย ทำยังไง?",
+    a: "อ่านข้อความในกล่อง แล้ว <strong>ติ๊กช่องสี่เหลี่ยม</strong> ด้านล่าง ปุ่ม <strong>ยอมรับและเริ่มใช้งาน</strong> จะกดได้ กดแล้วกล่องหายและใช้แอปได้ตามปกติ ถ้าไม่ต้องการยินยอม ให้แจ้งผู้ดูแลหรือฝ่ายบุคคลเพื่อลงเวลาด้วยวิธีอื่น",
+  },
+  {
+    q: "สแกนแล้วขึ้นว่า “กรุณาอ่านและกดยอมรับเรื่องข้อมูลส่วนบุคคล (PDPA)”",
+    a: "แปลว่าระบบยังไม่มีหลักฐานการยินยอมจากมือถือเครื่องนี้ ให้ <strong>ปิดหน้าเว็บแล้วเปิดใหม่</strong> จะมีกล่อง PDPA ขึ้น ติ๊กแล้วกดยอมรับ จากนั้นสแกนใหม่ได้เลย",
+  },
+  {
+    q: "เปิดไฟล์รูปใน Google Drive แล้วเห็นแต่ตัวอักษรยาวๆ รูปเสียหรือเปล่า?",
+    a: "ไม่เสีย รูปถูก <strong>เข้ารหัส</strong> ไว้ตั้งใจให้คนที่ได้ไฟล์ไปดูหน้าไม่ได้ ผู้ดูแลดูรูปได้ในแอป แท็บประวัติลงเวลา › <strong>รูปเข้า / รูปออก</strong> ถ้าในแอปขึ้นว่า “กุญแจ PHOTO_KEY ไม่ตรง” ให้เอาค่า PHOTO_KEY ที่จดสำรองไว้ใส่กลับใน Script properties",
+  },
   {
     q: "ลืมสแกนตอนเช้า มาสแกนตอนเย็น ระบบนับว่าสายหลายร้อยนาที ทำยังไง?",
     a: "ตั้งแต่เวอร์ชันนี้ ถ้าสแกนครั้งแรกหลัง 08:30 น. ระบบจะถามก่อน ให้เลือก <strong>ลืมสแกนเข้าตอนเช้า และตอนนี้กำลังจะกลับ</strong> ระบบจะบันทึกเป็นเวลาออก ไม่นับสาย แล้วแจ้งผู้ดูแลเวลาที่มาถึงจริง ถ้าเป็นรายการเก่าก่อนอัปเดต ให้ผู้ดูแลกด <strong>แก้สถานะ › ย้ายเวลาเข้าไปเป็นเวลาออก</strong> ในแท็บประวัติลงเวลา",

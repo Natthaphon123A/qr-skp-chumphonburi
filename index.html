@@ -1074,6 +1074,30 @@
     </div>
   </div>
 
+  <!-- PDPA: ต้องติ๊กยอมรับก่อนใช้งาน (ครั้งเดียวต่อมือถือ/เบราว์เซอร์) -->
+  <div id="pdpa-modal" class="hidden fixed inset-0 z-[9000] bg-emerald-950/90 backdrop-blur-sm overflow-y-auto p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="pdpa-title">
+    <div class="bg-white rounded-3xl max-w-md w-full mx-auto my-4 p-6 shadow-xl border border-slate-200 space-y-4">
+      <div>
+        <p class="text-[11px] font-bold text-emerald-700">PDPA • พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562</p>
+        <h3 id="pdpa-title" class="text-lg font-bold text-slate-900 mt-1">ขอความยินยอมเก็บและใช้ข้อมูลส่วนบุคคล</h3>
+      </div>
+      <div id="pdpa-text" class="text-sm text-slate-700 leading-relaxed space-y-2 max-h-[45vh] overflow-y-auto rounded-xl bg-slate-50 border border-slate-200 p-3">
+        <p>สหกรณ์การเกษตรปฏิรูปที่ดินชุมพลบุรี จำกัด ใช้ระบบนี้บันทึกเวลาเข้า-ออกงานของพนักงาน จึงต้องเก็บข้อมูลของท่านดังนี้</p>
+        <p><b>ข้อมูลที่เก็บ:</b> รหัสพนักงาน ชื่อ-สกุล แผนก เวลาเข้า-ออกงาน เหตุผลที่แจ้ง พิกัด GPS ตอนสแกน รูปถ่ายใบหน้าตอนสแกน และรหัสมือถือที่ผูกกับบัญชี</p>
+        <p><b>ใช้เพื่อ:</b> ยืนยันว่าเป็นตัวท่านและอยู่ที่สหกรณ์จริง คำนวณการมาทำงาน สาย ลา และ KPI เท่านั้น ไม่นำไปใช้เรื่องอื่น และไม่เปิดเผยต่อบุคคลภายนอก เว้นแต่กฎหมายกำหนด</p>
+        <p><b>เก็บที่ไหน ใครเห็น:</b> เก็บใน Google Sheets และ Google Drive ของสหกรณ์ รูปถ่ายถูกเข้ารหัสไว้ เปิดดูได้เฉพาะผู้ดูแลระบบที่ได้รับมอบหมายผ่านแอปนี้ พนักงานเห็นเฉพาะข้อมูลของตัวเอง</p>
+        <p><b>ระยะเวลาเก็บ:</b> ตามระเบียบของสหกรณ์เรื่องการเก็บเอกสารบุคคล</p>
+        <p><b>สิทธิของท่าน:</b> ขอดู ขอสำเนา ขอแก้ไข ขอลบ หรือถอนความยินยอมได้ โดยแจ้งผู้ดูแลระบบหรือฝ่ายบุคคลของสหกรณ์ (ถ้าถอนความยินยอม จะใช้ระบบนี้ลงเวลาไม่ได้ ต้องลงเวลาด้วยวิธีอื่นที่สหกรณ์กำหนด)</p>
+      </div>
+      <label for="pdpa-check" class="flex items-start gap-3 rounded-xl border-2 border-emerald-200 bg-emerald-50 p-3 cursor-pointer">
+        <input type="checkbox" id="pdpa-check" class="mt-1 h-5 w-5 accent-emerald-700 shrink-0" />
+        <span class="text-sm font-semibold text-slate-800">ข้าพเจ้าได้อ่านและเข้าใจข้อความข้างต้นแล้ว และยินยอมให้สหกรณ์เก็บและใช้ข้อมูลส่วนบุคคลของข้าพเจ้าตามที่ระบุไว้</span>
+      </label>
+      <button type="button" id="pdpa-accept" disabled class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-bold">ยอมรับและเริ่มใช้งาน</button>
+      <p class="text-[11px] text-slate-500 text-center">ต้องติ๊กช่องด้านบนก่อนจึงจะกดได้ ระบบจะถามครั้งเดียวต่อมือถือ 1 เครื่อง</p>
+    </div>
+  </div>
+
   <div id="pw-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-3">
       <h3 class="text-base font-bold text-slate-900">เปลี่ยนรหัสผ่าน</h3>
@@ -1124,6 +1148,9 @@
       const STORAGE_KEY_DEVICE = 'skp_chumphonburi_device_v2';
       const STORAGE_KEY_OUTINGS = 'skp_chumphonburi_outings_v1';
       const STORAGE_KEY_SESSION = 'skp_chumphonburi_session_v3';
+      // PDPA: ถ้าแก้ข้อความในกล่อง pdpa-modal ให้เพิ่มเลขนี้ และ PDPA_VERSION ใน Code.gs ให้ตรงกัน
+      const PDPA_VERSION = '1';
+      const STORAGE_KEY_PDPA = 'skp_chumphonburi_pdpa';
 
       let WORK_START_MIN = 8 * 60 + 30;  // 08:30
       let WORK_END_MIN = 16 * 60 + 30;   // 16:30
@@ -1435,6 +1462,10 @@
           try { r = JSON.parse(text); } catch (e) { r = null; }
           if (!r) return { ok: false, network: true, message: 'ระบบกลางตอบกลับไม่ถูกต้อง กรุณาลองใหม่' };
           if (r.needLogin && session && payload.type !== 'login') onSessionExpired(r.message);
+          if (r.needConsent || (r.pdpaOk === false && pdpaAccepted() && r.config && r.config.pdpaVersion && r.config.pdpaVersion !== PDPA_VERSION)) {
+            resetPdpa();
+            showPdpaModal();
+          }
           return r;
         } catch (e) {
           return { ok: false, network: true, message: 'ส่งข้อมูลไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วกด “ลองส่งใหม่”' };
@@ -1498,6 +1529,10 @@
       // ==================== EMPLOYEE LOGIN (v3) ====================
       function openLoginModal(msg) {
         if (isAdminUnlocked) return;
+        if (!pdpaAccepted()) {
+          showPdpaModal();
+          return;
+        }
         const err = document.getElementById('login-error');
         if (msg) {
           err.textContent = msg;
@@ -1530,7 +1565,7 @@
         }
         btn.disabled = true;
         btn.textContent = 'กำลังตรวจสอบ...';
-        const r = await api({ type: 'login', empId, password: pw, deviceId: deviceProfile.deviceId, browser: BROWSER_NAME + (IS_IOS ? ' iPhone' : IS_ANDROID ? ' Android' : '') });
+        const r = await api({ type: 'login', empId, password: pw, deviceId: deviceProfile.deviceId, browser: BROWSER_NAME + (IS_IOS ? ' iPhone' : IS_ANDROID ? ' Android' : ''), pdpa: pdpaPayload() });
         btn.disabled = false;
         btn.textContent = 'เข้าสู่ระบบ';
         if (!r.ok) {
@@ -1576,7 +1611,58 @@
         openLoginModal();
       }
 
+      // ==================== PDPA (ยินยอมครั้งเดียวต่อมือถือ) ====================
+      let pdpaConsent = null;
+      function loadPdpa() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_PDPA);
+          const p = raw ? JSON.parse(raw) : null;
+          pdpaConsent = (p && p.version === PDPA_VERSION && p.acceptedAt) ? p : null;
+        } catch (e) {
+          pdpaConsent = null;
+        }
+      }
+      function pdpaAccepted() { return Boolean(pdpaConsent); }
+      // ส่งไปกับทุกคำขอของพนักงาน ระบบกลางบันทึกเป็นหลักฐานในชีต "บันทึกการยินยอม PDPA" ครั้งเดียว
+      function pdpaPayload() {
+        return pdpaConsent ? { accepted: true, version: PDPA_VERSION, acceptedAt: pdpaConsent.acceptedAt } : null;
+      }
+      function showPdpaModal() {
+        if (cameraRunning) stopCamera();
+        if (outingCameraRunning) stopOutingCamera();
+        const chk = document.getElementById('pdpa-check');
+        chk.checked = false;
+        document.getElementById('pdpa-accept').disabled = true;
+        document.getElementById('pdpa-modal').classList.remove('hidden');
+      }
+      function resetPdpa() {
+        pdpaConsent = null;
+        try { localStorage.removeItem(STORAGE_KEY_PDPA); } catch (e) {}
+      }
+      function acceptPdpa() {
+        if (!document.getElementById('pdpa-check').checked) return;
+        const now = new Date();
+        const off = -now.getTimezoneOffset();
+        const local = new Date(now.getTime() + off * 60000).toISOString().slice(0, 19);
+        const tz = (off >= 0 ? '+' : '-') + pad2(Math.floor(Math.abs(off) / 60)) + ':' + pad2(Math.abs(off) % 60);
+        pdpaConsent = { version: PDPA_VERSION, acceptedAt: local + tz };
+        try { localStorage.setItem(STORAGE_KEY_PDPA, JSON.stringify(pdpaConsent)); } catch (e) {}
+        document.getElementById('pdpa-modal').classList.add('hidden');
+        if (session) fetchFromGoogleSheet(true);   // ส่งหลักฐานไประบบกลางทันที
+        else openLoginModal();
+      }
+      function bindPdpa() {
+        document.getElementById('pdpa-check').addEventListener('change', (ev) => {
+          document.getElementById('pdpa-accept').disabled = !ev.target.checked;
+        });
+        document.getElementById('pdpa-accept').addEventListener('click', acceptPdpa);
+      }
+
       function requireSession() {
+        if (!pdpaAccepted()) {
+          showPdpaModal();
+          return false;
+        }
         if (session) return true;
         if (cameraRunning) stopCamera();
         if (outingCameraRunning) stopOutingCamera();
@@ -2343,7 +2429,8 @@
           lng: currentGps ? currentGps.lng : '',
           accuracy: currentGps ? Math.round(currentGps.accuracy || 0) : '',
           photoBase64: photoDataUrl || '',
-          inReason: ctx.inReason || ''
+          inReason: ctx.inReason || '',
+          pdpa: pdpaPayload()
         });
         isSubmittingAttendance = false;
 
@@ -2480,7 +2567,7 @@
           renderAll();
           return;
         }
-        const r = await api({ type: 'me', token: session.token, deviceId: deviceProfile.deviceId });
+        const r = await api({ type: 'me', token: session.token, deviceId: deviceProfile.deviceId, pdpa: pdpaPayload(), browser: BROWSER_NAME + (IS_IOS ? ' iPhone' : IS_ANDROID ? ' Android' : '') });
         if (r && r.ok) {
           applyServerConfig(r.config);
           holidays = r.holidays || [];
@@ -2651,7 +2738,8 @@
           lat: currentGps ? currentGps.lat : '',
           lng: currentGps ? currentGps.lng : '',
           accuracy: currentGps ? Math.round(currentGps.accuracy || 0) : '',
-          photoBase64: photoDataUrl || ''
+          photoBase64: photoDataUrl || '',
+          pdpa: pdpaPayload()
         });
         isSubmittingAttendance = false;
 
@@ -3922,13 +4010,16 @@
 
       // ==================== INIT ====================
       loadState();
+      loadPdpa();
+      bindPdpa();
       bindEvents();
       showInAppBrowserBanner();
       updateClock();
       setInterval(updateClock, 1000);
       renderAll();
       refreshGps(true);
-      if (!session) openLoginModal();
+      if (!pdpaAccepted()) showPdpaModal();
+      else if (!session) openLoginModal();
       fetchFromGoogleSheet(true);
     })();
   </script>
