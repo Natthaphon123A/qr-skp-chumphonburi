@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>คู่มือลงเวลาทำงาน — สหกรณ์การเกษตรปฏิรูปที่ดินชุมพลบุรี จำกัด</title>
+  <meta name="theme-color" content="#064e3b" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ลงเวลา สหกรณ์" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -671,6 +677,7 @@ input[type="range"].slider:focus-visible {
           <a href="#sec-howto" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">① วิธีสแกน</a>
           <a href="#sec-check" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">② เช็กก่อนสแกน</a>
           <a href="#sec-inapp" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">③ เปิดจาก LINE / Facebook</a>
+          <a href="#sec-install" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">📲 ติดตั้งเป็นแอป</a>
           <a href="#sec-fix" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">④ กล้อง / GPS ไม่ทำงาน</a>
           <a href="#sec-outing" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">⑤ ออกนอกสำนักงาน</a>
           <a href="#sec-kpi" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">⑥ เวลาทำงาน & KPI</a>
@@ -857,6 +864,41 @@ input[type="range"].slider:focus-visible {
         <div class="reveal rounded-2xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900">
           💡 <strong>ทางที่ง่ายที่สุด:</strong> เปิดแอปใน Safari/Chrome ครั้งเดียว แล้วกด “เพิ่มไปยังหน้าจอโฮม” (ดูวิธีในหัวข้อ ⑥) วันต่อไปแตะไอคอนบนหน้าจอได้เลย ไม่ต้องหาลิงก์ในแชตอีก
         </div>
+      </div>
+
+      <!-- ติดตั้งเป็นแอปบนมือถือ (PWA) -->
+      <div id="sec-install" class="reveal scroll-mt-6 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
+        <div class="flex items-center gap-4">
+          <img src="icons/icon-192.png" alt="" class="w-14 h-14 rounded-2xl shadow" />
+          <div>
+            <span class="text-xs font-bold text-emerald-700 tracking-wider">📲 ไม่ต้องหาลิงก์ทุกวัน</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">ติดตั้งเป็นแอปไว้บนหน้าจอมือถือ</h2>
+            <p class="text-sm text-slate-600 mt-1">ทำครั้งเดียว ได้ไอคอน “ลงเวลา สหกรณ์” เปิดเต็มจอเหมือนแอปทั่วไป ฟรี ไม่ต้องโหลดจาก Play Store หรือ App Store</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
+            <div class="font-bold text-slate-900 mb-2">Android (ใช้ Chrome)</div>
+            <ol class="list-decimal pl-5 space-y-1.5 text-sm text-slate-700">
+              <li>เปิดหน้าลงเวลาด้วย <strong>Chrome</strong></li>
+              <li>ถ้ามีแถบ “ติดตั้งแอปลงเวลาไว้บนหน้าจอ” ขึ้นด้านล่าง แตะ <strong>ติดตั้งแอป</strong> ได้เลย</li>
+              <li>ถ้าไม่มีแถบ แตะ <strong>⋮</strong> มุมขวาบน แล้วเลือก <strong>ติดตั้งแอป</strong> (บางรุ่นเขียนว่า “เพิ่มลงในหน้าจอหลัก”)</li>
+              <li>แตะ <strong>ติดตั้ง</strong> รอสักครู่ ไอคอนจะขึ้นบนหน้าจอ</li>
+            </ol>
+            <p class="text-xs text-slate-500 mt-3">Android ไม่ต้องเข้าสู่ระบบใหม่ เพราะแอปใช้ข้อมูลเดียวกับ Chrome</p>
+          </div>
+          <div class="rounded-2xl border border-sky-200 bg-sky-50/60 p-5">
+            <div class="font-bold text-slate-900 mb-2">iPhone (ใช้ Safari)</div>
+            <ol class="list-decimal pl-5 space-y-1.5 text-sm text-slate-700">
+              <li>เปิดหน้าลงเวลาด้วย <strong>Safari</strong></li>
+              <li>แตะปุ่ม <strong>แชร์</strong> (สี่เหลี่ยมมีลูกศรชี้ขึ้น) ที่แถบล่าง บางรุ่นต้องแตะ <strong>•••</strong> ก่อน</li>
+              <li>เลื่อนลงแล้วแตะ <strong>เพิ่มไปยังหน้าจอโฮม</strong></li>
+              <li>แตะ <strong>เพิ่ม</strong> มุมขวาบน</li>
+            </ol>
+            <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-3">iPhone: เปิดจากไอคอนครั้งแรก ต้องเข้าสู่ระบบด้วยรหัสพนักงานและรหัสผ่านอีก 1 ครั้ง และต้องอนุญาตกล้องกับตำแหน่งใหม่ หลังจากนั้นให้ใช้แต่ไอคอน ไม่ต้องสลับกลับไปเปิดใน Safari ถ้าเข้าไม่ได้ ให้แจ้งผู้ดูแลรีเซ็ตเครื่อง</p>
+          </div>
+        </div>
+        <p class="text-sm text-slate-600">เวลามีการอัปเดตระบบ แอปจะโหลดเวอร์ชันใหม่เองเมื่อเปิดครั้งถัดไป ถ้าเปิดค้างไว้นานจะมีปุ่ม <strong>“มีเวอร์ชันใหม่ แตะเพื่อโหลด”</strong> ขึ้นด้านบน ถ้าไม่มีอินเทอร์เน็ต แอปจะขึ้นหน้าแจ้งให้เปิดเน็ตแล้วลองใหม่</p>
       </div>
 
       <!-- ④ แก้ปัญหากล้อง / GPS -->

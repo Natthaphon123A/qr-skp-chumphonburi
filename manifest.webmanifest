@@ -1,0 +1,29 @@
+{
+  "id": "./",
+  "name": "ระบบลงเวลาทำงาน สหกรณ์ชุมพลบุรี",
+  "short_name": "ลงเวลา สหกรณ์",
+  "description": "สแกนลงเวลาเข้า-ออกงาน แจ้งออกนอกพื้นที่ และดูคะแนน KPI ของพนักงาน สหกรณ์การเกษตรปฏิรูปที่ดินชุมพลบุรี จำกัด",
+  "lang": "th",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#064e3b",
+  "background_color": "#022c22",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "คู่มือการใช้งาน",
+      "short_name": "คู่มือ",
+      "url": "./manual.html",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

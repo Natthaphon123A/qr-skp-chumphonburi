@@ -4,6 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ระบบลงเวลาทำงานอัจฉริยะ — สหกรณ์การเกษตรปฏิรูปที่ดินชุมพลบุรี จำกัด</title>
+  <!-- ติดตั้งเป็นแอปบนมือถือ (PWA): manifest + ไอคอน + ค่าสำหรับ iPhone -->
+  <meta name="description" content="ระบบลงเวลาเข้า-ออกงานด้วย QR และ GPS ของสหกรณ์การเกษตรปฏิรูปที่ดินชุมพลบุรี จำกัด" />
+  <meta name="theme-color" content="#064e3b" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ลงเวลา สหกรณ์" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="application-name" content="ลงเวลา สหกรณ์" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1709,7 +1720,17 @@
       const UA = navigator.userAgent || '';
       const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       const IS_ANDROID = /Android/i.test(UA);
+      // เปิดจากไอคอนแอปที่ติดตั้งไว้ (PWA) หรือไม่
+      // iPhone ตอนเปิดจากไอคอนบนหน้าจอโฮม จะไม่มีคำว่า Safari ใน UA ต้องเช็กตรงนี้ก่อน ไม่งั้นจะขึ้นกล่อง "แนะนำให้เปิดด้วย Safari" ผิด ๆ
+      const IS_STANDALONE = (function () {
+        try {
+          return window.navigator.standalone === true ||
+            (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches ||
+              window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: minimal-ui)').matches));
+        } catch (e) { return false; }
+      })();
       function detectInAppBrowser() {
+        if (IS_STANDALONE) return '';
         if (/\bLine\//i.test(UA)) return 'LINE';
         if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(UA)) return 'Facebook';
         if (/Instagram/i.test(UA)) return 'Instagram';
@@ -1722,6 +1743,7 @@
       // เบราว์เซอร์หลักที่ให้ทุกคนใช้: Android = Chrome, iPhone = Safari
       // ระบบจำมือถือผ่านข้อมูลในเบราว์เซอร์ ถ้าวันหนึ่งเปิด Chrome อีกวันเปิด Samsung Internet จะถือเป็นคนละเครื่อง
       function detectBrowserName() {
+        if (IS_STANDALONE && IS_IOS) return 'Safari';
         if (/SamsungBrowser/i.test(UA)) return 'Samsung Internet';
         if (/EdgA|EdgiOS/i.test(UA)) return 'Edge';
         if (/OPR\/|OPiOS|OPX/i.test(UA)) return 'Opera';
@@ -4222,6 +4244,172 @@
         if (!isOff()) startSnow();
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+    })();
+  </script>
+
+  <!-- ==================== ติดตั้งเป็นแอปบนมือถือ (PWA) ====================
+       1) ลงทะเบียน sw.js (ทำให้ Chrome ขึ้นเมนู "ติดตั้งแอป" และมีหน้าออฟไลน์ภาษาไทย)
+       2) แถบชวนติดตั้ง: Android กดปุ่มเดียว / iPhone บอกวิธีกด "เพิ่มไปยังหน้าจอโฮม"
+       3) แจ้ง "มีเวอร์ชันใหม่" เมื่อหน้าเว็บบน GitHub ถูกอัปเดตระหว่างที่แอปเปิดค้างไว้
+       ส่วนนี้แยกจากระบบลงเวลา ถ้ามีปัญหาลบทั้งบล็อกนี้ได้ ระบบลงเวลายังทำงานปกติ -->
+  <script>
+    (function () {
+      'use strict';
+      var ua = navigator.userAgent || '';
+      var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var isAndroid = /Android/i.test(ua);
+      function standalone() {
+        try {
+          return navigator.standalone === true || (window.matchMedia && (
+            matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches ||
+            matchMedia('(display-mode: minimal-ui)').matches));
+        } catch (e) { return false; }
+      }
+      var inApp = /\bLine\/|FBAN|FBAV|FB_IAB|FBIOS|Instagram|MicroMessenger|TikTok|musical_ly|BytedanceWebview/i.test(ua) || (isAndroid && /; wv\)/.test(ua));
+      var iosSafari = isIOS && /Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(ua) && !inApp;
+      var HIDE_KEY = 'skp_install_hint_hidden_until';
+      var HIDE_DAYS = 30;
+
+      function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+      function hiddenByUser() { var t = Number(store(HIDE_KEY) || 0); return t && Date.now() < t; }
+      function hideForAWhile() { store(HIDE_KEY, String(Date.now() + HIDE_DAYS * 86400000)); }
+      function busy() {
+        // ไม่ขึ้นแถบทับตอนมีกล่องสำคัญเปิดอยู่ (LINE/เบราว์เซอร์อื่น/PDPA ฯลฯ)
+        var list = document.querySelectorAll('#inapp-browser-overlay, #other-browser-overlay, [aria-modal="true"]');
+        for (var i = 0; i < list.length; i++) { if (list[i].getClientRects().length) return true; }
+        return false;
+      }
+      // รอให้กล่องอื่นปิดก่อน (เช่น หน้ายินยอม PDPA) ค่อยแสดงแถบ ลองทุก 3 วินาที นานสุด 15 นาที
+      function whenIdle(fn) {
+        var tries = 0;
+        (function tick() {
+          if (!busy()) { fn(); return; }
+          if (++tries < 300) setTimeout(tick, 3000);
+        })();
+      }
+
+      // ---------- 1) service worker ----------
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
+        });
+      }
+
+      // ---------- กล่องแถบด้านล่าง (ใช้ร่วมกัน) ----------
+      var CSS = '' +
+        '#pwa-sheet{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9000;max-width:440px;margin:0 auto;' +
+        'background:#fff;color:#0f172a;border-radius:18px;box-shadow:0 18px 50px rgba(2,44,34,.35);border:1px solid #d1fae5;padding:14px 14px 12px;' +
+        'font-family:inherit;line-height:1.5;transform:translateY(140%);transition:transform .45s cubic-bezier(.22,1,.36,1)}' +
+        '#pwa-sheet.show{transform:none}' +
+        '#pwa-sheet .row{display:flex;gap:12px;align-items:center}' +
+        '#pwa-sheet img{width:48px;height:48px;border-radius:12px;flex:none}' +
+        '#pwa-sheet b{display:block;font-size:15px}' +
+        '#pwa-sheet small{display:block;color:#475569;font-size:13px}' +
+        '#pwa-sheet ol{margin:10px 0 0;padding-left:22px;font-size:14px;color:#334155}' +
+        '#pwa-sheet .warn{margin-top:8px;font-size:12.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:6px 9px}' +
+        '#pwa-sheet .btns{display:flex;gap:8px;margin-top:12px}' +
+        '#pwa-sheet button{flex:1;border:0;border-radius:12px;padding:11px 10px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer}' +
+        '#pwa-sheet .go{background:#059669;color:#fff}#pwa-sheet .no{background:#f1f5f9;color:#334155}' +
+        '#pwa-share{display:inline-block;width:18px;height:18px;vertical-align:-3px}' +
+        '#pwa-update{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translate(-50%,-160%);z-index:9500;' +
+        'background:#064e3b;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:14px;font-weight:700;font-family:inherit;' +
+        'box-shadow:0 10px 30px rgba(2,44,34,.4);transition:transform .4s cubic-bezier(.22,1,.36,1);max-width:calc(100% - 24px)}' +
+        '#pwa-update.show{transform:translate(-50%,0)}' +
+        '@media (prefers-reduced-motion:reduce){#pwa-sheet,#pwa-update{transition:none}}';
+      function addCss() {
+        if (document.getElementById('pwa-css')) return;
+        var s = document.createElement('style'); s.id = 'pwa-css'; s.textContent = CSS; document.head.appendChild(s);
+      }
+      function closeSheet() {
+        var el = document.getElementById('pwa-sheet');
+        if (!el) return;
+        el.classList.remove('show');
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 500);
+      }
+      function openSheet(html, onGo) {
+        if (document.getElementById('pwa-sheet')) return;
+        addCss();
+        var el = document.createElement('div');
+        el.id = 'pwa-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'ติดตั้งแอปลงเวลา');
+        el.innerHTML = html;
+        document.body.appendChild(el);
+        requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('show'); }); });
+        var go = el.querySelector('.go'), no = el.querySelector('.no');
+        if (go) go.addEventListener('click', function () { if (onGo) onGo(); else { hideForAWhile(); closeSheet(); } });
+        if (no) no.addEventListener('click', function () { hideForAWhile(); closeSheet(); });
+      }
+      var HEAD = '<div class="row"><img src="icons/icon-192.png" alt="" />' +
+        '<div><b>ติดตั้งแอปลงเวลาไว้บนหน้าจอ</b><small>เปิดได้จากไอคอนทันที เต็มจอ ไม่ต้องหาลิงก์</small></div></div>';
+
+      // ---------- 2a) Android / Chrome: ปุ่มติดตั้งปุ่มเดียว ----------
+      var deferred = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferred = e;
+        if (standalone() || hiddenByUser()) return;
+        setTimeout(function () { whenIdle(function () {
+          if (!deferred || standalone()) return;
+          openSheet(HEAD + '<div class="btns"><button type="button" class="no">ไว้ทีหลัง</button><button type="button" class="go">ติดตั้งแอป</button></div>',
+            function () {
+              var p = deferred; deferred = null; closeSheet();
+              if (!p) return;
+              p.prompt();
+              if (p.userChoice) p.userChoice.then(function (r) { if (!r || r.outcome !== 'accepted') hideForAWhile(); }).catch(function () {});
+            });
+        }); }, 3500);
+      });
+      window.addEventListener('appinstalled', function () {
+        deferred = null; closeSheet();
+        if (typeof window.showToast === 'function') { try { window.showToast('ติดตั้งแอปเรียบร้อย เปิดได้จากไอคอนบนหน้าจอ', 'success'); } catch (e) {} }
+      });
+
+      // ---------- 2b) iPhone Safari: บอกวิธีเพิ่มไปยังหน้าจอโฮม ----------
+      var SHARE_ICON = '<svg id="pwa-share" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+      if (iosSafari && !standalone() && !hiddenByUser()) {
+        window.addEventListener('load', function () {
+          setTimeout(function () { whenIdle(function () {
+            openSheet(HEAD +
+              '<ol><li>แตะปุ่มแชร์ ' + SHARE_ICON + ' ที่แถบล่างของ Safari (บางรุ่นต้องแตะ ••• ก่อน)</li>' +
+              '<li>เลื่อนลงแล้วแตะ <b style="display:inline">เพิ่มไปยังหน้าจอโฮม</b></li>' +
+              '<li>แตะ <b style="display:inline">เพิ่ม</b> มุมขวาบน</li></ol>' +
+              '<div class="warn">เปิดจากไอคอนครั้งแรก ต้องเข้าสู่ระบบด้วยรหัสพนักงานและรหัสผ่านอีก 1 ครั้ง หลังจากนั้นให้ใช้แต่ไอคอนนี้ ไม่ต้องสลับกลับไปเปิดใน Safari</div>' +
+              '<div class="btns"><button type="button" class="no">ไม่ต้องแสดงอีก</button><button type="button" class="go">เข้าใจแล้ว</button></div>');
+          }); }, 4000);
+        });
+      }
+
+      // ---------- 3) แจ้งเมื่อมีเวอร์ชันใหม่ ----------
+      // เทียบ ETag / Last-Modified ของหน้าเว็บกับตอนที่เปิด ถ้าเปลี่ยนแปลว่ามีการอัปโหลดไฟล์ใหม่ขึ้น GitHub
+      var firstTag = null, lastCheck = 0, CHECK_EVERY = 20 * 60 * 1000;
+      function pageTag() {
+        return fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+          return r.ok ? (r.headers.get('etag') || r.headers.get('last-modified') || null) : null;
+        }).catch(function () { return null; });
+      }
+      function showUpdate() {
+        if (document.getElementById('pwa-update')) return;
+        addCss();
+        var b = document.createElement('button');
+        b.id = 'pwa-update'; b.type = 'button';
+        b.textContent = 'มีเวอร์ชันใหม่ แตะเพื่อโหลด';
+        b.addEventListener('click', function () { location.reload(); });
+        document.body.appendChild(b);
+        requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('show'); }); });
+      }
+      function check() {
+        lastCheck = Date.now();
+        pageTag().then(function (t) {
+          if (!t) return;
+          if (firstTag === null) { firstTag = t; return; }
+          if (t !== firstTag) showUpdate();
+        });
+      }
+      window.addEventListener('load', function () { setTimeout(check, 5000); });
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && Date.now() - lastCheck > CHECK_EVERY) check();
+      });
+      setInterval(function () { if (!document.hidden) check(); }, 60 * 60 * 1000);
     })();
   </script>
 </body>

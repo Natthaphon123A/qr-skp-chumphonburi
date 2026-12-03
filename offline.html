@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#064e3b" />
+  <title>ไม่มีอินเทอร์เน็ต — ระบบลงเวลา</title>
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" />
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 24px 16px; font-family: 'Sarabun', 'Noto Sans Thai', system-ui, sans-serif;
+      background: linear-gradient(160deg, #022c22 0%, #064e3b 55%, #0f766e 100%); color: #0f172a;
+    }
+    .card { width: 100%; max-width: 380px; background: #fff; border-radius: 20px; padding: 28px 22px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+    img { width: 72px; height: 72px; border-radius: 18px; }
+    h1 { font-size: 20px; margin: 14px 0 6px; }
+    p { margin: 6px 0; line-height: 1.6; color: #334155; font-size: 15px; }
+    ul { text-align: left; padding-left: 20px; color: #334155; font-size: 14px; line-height: 1.7; margin: 12px 0 0; }
+    button { margin-top: 18px; width: 100%; border: 0; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 700;
+      background: #059669; color: #fff; font-family: inherit; }
+    button:active { background: #047857; }
+    .note { margin-top: 12px; font-size: 13px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img src="icons/icon-192.png" alt="" />
+    <h1>ตอนนี้ไม่มีอินเทอร์เน็ต</h1>
+    <p>การลงเวลาต้องใช้อินเทอร์เน็ต เพื่อส่งเวลาและตำแหน่งเข้าระบบ</p>
+    <ul>
+      <li>เปิด Wi‑Fi หรืออินเทอร์เน็ตมือถือ</li>
+      <li>ปิดโหมดเครื่องบิน (ถ้าเปิดอยู่)</li>
+      <li>แล้วกดปุ่มด้านล่าง</li>
+    </ul>
+    <button type="button" onclick="location.reload()">ลองใหม่อีกครั้ง</button>
+    <p class="note">หน้านี้จะลองเชื่อมต่อใหม่ให้อัตโนมัติเมื่อเน็ตกลับมา</p>
+  </main>
+  <script>
+    window.addEventListener('online', function () { location.reload(); });
+  </script>
+</body>
+</html>
