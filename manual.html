@@ -547,6 +547,40 @@ input[type="range"].slider:focus-visible {
     display: block !important;
   }
 }
+/* ===== พิมพ์คู่มือ / พิมพ์บัตร (แก้ 3 ธ.ค. 2569) =====
+   - ปิดอนิเมชันทั้งหมดตอนพิมพ์ ไม่งั้นหัวข้อที่เพิ่งโผล่จะค้างที่ "โปร่งใส" แล้วพิมพ์ออกมาเป็นหน้าว่าง
+   - กล่องเล็ก ๆ ไม่ให้ถูกตัดครึ่งข้ามหน้า และแต่ละส่วนขึ้นหน้าใหม่
+   - พิมพ์บัตร: ซ่อนส่วนอื่นทั้งหมดด้วย display:none บัตรจึงเริ่มที่หน้า 1 ทันที */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html, body { background: #fff !important; }
+  .reveal, .animate-in, .role-panel { opacity: 1 !important; transform: none !important; }
+  #scroll-progress, #to-top, #xmas-snow, #xmas-toggle { display: none !important; }
+  main { padding-top: 0 !important; padding-bottom: 0 !important; }
+  main .shadow-sm, main .shadow-md, main .shadow-lg, main .shadow-xl { box-shadow: none !important; }
+  main .rounded-2xl, main .rounded-xl, main .rounded-lg, main .hover-lift, main li, main img, main svg, main table, main .manual-badge-card {
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  main h1, main h2, main h3, main h4 { break-after: avoid; page-break-after: avoid; }
+  #panel-admin, #panel-faq { break-before: page; page-break-before: always; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  body.print-badges-only, body.print-badges-only * { visibility: visible !important; }
+  body.print-badges-only > *:not(main) { display: none !important; }
+  body.print-badges-only main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  body.print-badges-only main > *:not(#panel-badges) { display: none !important; }
+  body.print-badges-only #panel-badges { display: block !important; }
+  body.print-badges-only #panel-badges > *:not(#manual-badges-grid) { display: none !important; }
+  body.print-badges-only #manual-badges-grid {
+    position: static !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 6mm !important;
+    padding: 0 !important;
+  }
+  body.print-badges-only .manual-badge-card img { image-rendering: pixelated; }
+}
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
