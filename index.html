@@ -174,31 +174,35 @@
       *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
       .hero-gradient::before, .hero-gradient::after { display: none; }
     }
+    /* ===== พิมพ์บัตร QR (แก้ 3 ธ.ค. 2569) =====
+       - ปิดอนิเมชันทั้งหมดตอนพิมพ์ ไม่งั้นบางส่วนค้างที่ "โปร่งใส" แล้วพิมพ์ออกมาว่าง
+       - ซ่อนส่วนอื่นด้วย display:none (ไม่ใช่แค่ซ่อนแต่ยังกินที่) จึงไม่มีหน้าว่างเกิน */
     @media print {
-      body * {
-        visibility: hidden;
-      }
-      #print-badges-area, #print-badges-area * {
-        visibility: visible;
-      }
+      @page { size: A4; margin: 10mm; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      html, body { background: #fff !important; }
+      body > *:not(main) { display: none !important; }
+      main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+      main > *:not(#tab-employees) { display: none !important; }
+      #tab-employees { display: block !important; opacity: 1 !important; transform: none !important; }
+      #tab-employees > div, #tab-employees > div > div:not(.no-print) { display: block !important; opacity: 1 !important; transform: none !important; }
+      .no-print, .result-burst, .scan-frame { display: none !important; }
       #print-badges-area {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
         display: grid !important;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 16px;
-        padding: 12px;
-      }
-      .no-print, .result-burst, .scan-frame {
-        display: none !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 6mm !important;
+        padding: 0 !important;
       }
       .badge-card {
         break-inside: avoid;
+        page-break-inside: avoid;
         border: 1px solid #cbd5e1 !important;
         box-shadow: none !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
       }
+      .badge-card .hero-gradient::before, .badge-card .hero-gradient::after { display: none !important; }
+      .badge-card img { image-rendering: pixelated; }
     }
   </style>
 </head>
