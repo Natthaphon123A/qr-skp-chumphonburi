@@ -334,25 +334,36 @@ function handleLogin(d) {
     // รหัสผ่านถูก แต่มาจากมือถือ/เบราว์เซอร์ใหม่ (เช่น เปลี่ยนจาก Samsung Internet เป็น Chrome หรือเปลี่ยนมือถือ)
     // ย้ายเองได้ 1 ครั้งทุก DEVICE_SELF_MOVE_DAYS วัน และเก็บประวัติในชีตบันทึกการแก้ไข  เกินกว่านั้นต้องให้ผู้ดูแลรีเซ็ต
     let movedDevice = false;
+    let switchedBack = false;
     if (emp.deviceId && emp.deviceId !== deviceId) {
       const props = PropertiesService.getScriptProperties();
       const moveKey = 'DEVMOVE_' + emp.id;
+      const prevKey = 'DEVPREV_' + emp.id;   // เครื่อง/เบราว์เซอร์ที่ผูกไว้ก่อนหน้าล่าสุด
       const last = props.getProperty(moveKey);
       const daysSince = last ? (Date.now() - Number(last)) / 86400000 : Infinity;
-      if (daysSince < DEVICE_SELF_MOVE_DAYS) {
+      if (props.getProperty(prevKey) === deviceId) {
+        // กลับมาใช้เครื่อง/เบราว์เซอร์ที่ตัวเองเคยผูกไว้ก่อนหน้า (เช่น iPhone สลับ Safari กับไอคอนแอปบนหน้าจอโฮม)
+        // ไม่นับเป็นการย้ายเครื่อง ใช้งานได้ทีละที่เดียวเหมือนเดิม เพราะ token ของที่เดิมจะใช้ไม่ได้
+        props.setProperty(prevKey, emp.deviceId);
+        switchedBack = true;
+      } else if (daysSince < DEVICE_SELF_MOVE_DAYS) {
         const nextDate = Utilities.formatDate(new Date(Number(last) + DEVICE_SELF_MOVE_DAYS * 86400000), TZ, 'dd/MM/yyyy');
         fail('บัญชีนี้ใช้กับมือถือหรือเบราว์เซอร์อื่นอยู่ และเพิ่งย้ายไปเมื่อไม่นานนี้ กรุณากลับไปใช้เบราว์เซอร์เดิม ' +
-          '(Android ใช้ Chrome, iPhone ใช้ Safari) หรือแจ้งผู้ดูแลให้กด “รีเซ็ตเครื่อง/รหัสผ่าน” (ย้ายเองได้อีกครั้งวันที่ ' + nextDate + ')');
+          '(Android ใช้ Chrome, iPhone ใช้ Safari หรือไอคอนแอปบนหน้าจอโฮม ที่ใดที่หนึ่งเท่านั้น) หรือแจ้งผู้ดูแลให้กด “รีเซ็ตเครื่อง/รหัสผ่าน” (ย้ายเองได้อีกครั้งวันที่ ' + nextDate + ')');
       }
-      props.setProperty(moveKey, String(Date.now()));
-      movedDevice = true;
+      if (!switchedBack) {
+        props.setProperty(moveKey, String(Date.now()));
+        props.setProperty(prevKey, emp.deviceId);
+        movedDevice = true;
+      }
     }
     clearFails('login:' + empId);
     const token = newSecret();
     writeCells(sh, emp.row, EMP.DEVICE, [deviceId, emp.pwHash, emp.salt, sha256Hex(token)]);
     if (firstTime) audit(emp.id, 'ลงทะเบียนครั้งแรก', 'ผูกเครื่อง ' + deviceId.slice(-6));
+    if (switchedBack) audit(emp.id, 'สลับกลับเครื่อง/เบราว์เซอร์เดิม', 'เครื่อง ' + emp.deviceId.slice(-6) + ' → ' + deviceId.slice(-6) + ' | ' + String(d.browser || '').slice(0, 40));
     if (movedDevice) audit(emp.id, 'ย้ายเครื่องเอง (ใช้รหัสผ่าน)', 'เครื่องเดิม ' + emp.deviceId.slice(-6) + ' → เครื่องใหม่ ' + deviceId.slice(-6) + ' | ' + String(d.browser || '').slice(0, 40));
-    return { ok: true, token, firstTime, movedDevice, profile: publicEmp(emp) };
+    return { ok: true, token, firstTime, movedDevice, switchedBack, profile: publicEmp(emp) };
   });
   res.pdpaOk = hasConsent(res.profile, deviceId) || recordConsent(res.profile, d);
   return res;
@@ -739,6 +750,7 @@ function handleAdminResetDevice(d) {
     writeCells(sh, emp.row, EMP.DEVICE, ['', '', '', '']);
     clearFails('login:' + emp.id);
     PropertiesService.getScriptProperties().deleteProperty('DEVMOVE_' + emp.id);
+    PropertiesService.getScriptProperties().deleteProperty('DEVPREV_' + emp.id);
     audit('ผู้ดูแล', 'รีเซ็ตเครื่อง/รหัสผ่าน', emp.id);
     return { ok: true, message: 'รีเซ็ตแล้ว ให้ ' + emp.name + ' เข้าสู่ระบบบนมือถือของตัวเองและตั้งรหัสผ่านใหม่' };
   });

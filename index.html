@@ -1069,7 +1069,7 @@
       <div>
         <h3 class="text-lg font-bold text-slate-900">เข้าสู่ระบบพนักงาน</h3>
         <p class="text-xs text-slate-600 mt-1">ต้องเข้าสู่ระบบก่อนสแกนลงเวลา บัญชีจะผูกกับมือถือเครื่องนี้เครื่องเดียว</p>
-        <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-2"><b>ใช้เบราว์เซอร์เดิมทุกครั้ง:</b> Android ใช้ <b>Chrome</b> / iPhone ใช้ <b>Safari</b> ถ้าสลับเบราว์เซอร์ ระบบจะถือว่าเป็นเครื่องใหม่</p>
+        <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-2"><b>ใช้เบราว์เซอร์เดิมทุกครั้ง:</b> Android ใช้ <b>Chrome</b> / iPhone ใช้ <b>Safari</b> ถ้าสลับเบราว์เซอร์ ระบบจะถือว่าเป็นเครื่องใหม่ ถ้าติดตั้งไอคอนแอปไว้แล้ว ให้เปิดจากไอคอนทุกครั้ง และอย่าใช้แท็บส่วนตัว (Private)</p>
       </div>
       <div>
         <label for="login-emp-id" class="block text-xs font-semibold text-slate-700 mb-1">รหัสพนักงาน</label>
@@ -1081,6 +1081,8 @@
         <p class="text-[11px] text-slate-500 mt-1">เข้าใช้ครั้งแรก: ตั้งรหัสผ่านใหม่ของท่านเองในช่องนี้ อย่างน้อย 6 ตัว แล้วจดจำไว้</p>
       </div>
       <div id="login-error" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></div>
+      <div id="login-storage-warning" class="hidden text-xs text-rose-800 bg-rose-50 border border-rose-300 rounded-xl p-2.5"></div>
+      <p id="login-device-info" class="text-[11px] text-slate-500"></p>
       <button type="button" id="login-submit" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white text-sm font-bold">เข้าสู่ระบบ</button>
       <div class="flex items-center justify-between text-[11px] text-slate-500">
         <span>ลืมรหัสผ่าน / เปลี่ยนมือถือ: แจ้งผู้ดูแลให้กดรีเซ็ต</span>
@@ -1361,6 +1363,19 @@
         return out;
       }
 
+      // เช็กว่าเบราว์เซอร์ยอมให้เว็บเก็บข้อมูลหรือไม่ ถ้าไม่ได้ (บล็อกคุกกี้ทั้งหมด / โหมดส่วนตัวบางรุ่น)
+      // รหัสเครื่องจะถูกสร้างใหม่ทุกครั้งที่เปิดหน้า ทำให้ระบบคิดว่าเป็นมือถือเครื่องใหม่ตลอด
+      function storageWorks() {
+        try {
+          const k = '__skp_storage_test__';
+          localStorage.setItem(k, '1');
+          const ok = localStorage.getItem(k) === '1';
+          localStorage.removeItem(k);
+          return ok;
+        } catch (e) { return false; }
+      }
+      let STORAGE_OK = true;
+
       function playBeep(isWarning) {
         const soundEl = document.getElementById('toggle-sound');
         if (!soundEl || !soundEl.checked) return;
@@ -1450,6 +1465,9 @@
           // Ignore storage read errors
         }
         if (!deviceProfile.deviceId) deviceProfile.deviceId = generateDeviceId();
+        STORAGE_OK = storageWorks();
+        // ขอให้เบราว์เซอร์ไม่ลบข้อมูลของเว็บนี้เอง (ช่วยให้รหัสเครื่องอยู่นานขึ้น ถ้าเบราว์เซอร์ไม่รองรับก็ไม่เป็นไร)
+        try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
         employees = session ? [{ ...session.profile }] : [];
         logs = [];
         outings = [];
@@ -1548,6 +1566,7 @@
           showPdpaModal();
           return;
         }
+        renderLoginDeviceInfo();
         const err = document.getElementById('login-error');
         if (msg) {
           err.textContent = msg;
@@ -1560,6 +1579,20 @@
           const f = document.getElementById('login-emp-id');
           if (f && !f.value) f.focus();
         }, 50);
+      }
+
+      function renderLoginDeviceInfo() {
+        const info = document.getElementById('login-device-info');
+        if (info) info.textContent = `รหัสเครื่องนี้: …${String(deviceProfile.deviceId || '').slice(-6)} | เปิดจาก: ${OPEN_FROM}${IS_IOS ? ' (iPhone)' : IS_ANDROID ? ' (Android)' : ''}`;
+        const warn = document.getElementById('login-storage-warning');
+        if (warn) {
+          warn.classList.toggle('hidden', STORAGE_OK);
+          if (!STORAGE_OK) {
+            warn.textContent = IS_IOS
+              ? 'มือถือนี้ไม่ยอมให้เว็บจำเครื่อง ระบบจะคิดว่าเป็นเครื่องใหม่ทุกครั้ง: ปิดแท็บส่วนตัว (แตะปุ่มแท็บ แล้วเลือก “แท็บ” ไม่ใช่ “ส่วนตัว”) และไปที่ การตั้งค่า > แอป > Safari > ปิด “ปิดกั้นคุกกี้ทั้งหมด” แล้วเปิดหน้านี้ใหม่'
+              : 'มือถือนี้ไม่ยอมให้เว็บจำเครื่อง ระบบจะคิดว่าเป็นเครื่องใหม่ทุกครั้ง: ปิดโหมดไม่ระบุตัวตน และอนุญาตคุกกี้ใน Chrome แล้วเปิดหน้านี้ใหม่';
+          }
+        }
       }
 
       function closeLoginModal() {
@@ -1580,7 +1613,7 @@
         }
         btn.disabled = true;
         btn.textContent = 'กำลังตรวจสอบ...';
-        const r = await api({ type: 'login', empId, password: pw, deviceId: deviceProfile.deviceId, browser: BROWSER_NAME + (IS_IOS ? ' iPhone' : IS_ANDROID ? ' Android' : ''), pdpa: pdpaPayload() });
+        const r = await api({ type: 'login', empId, password: pw, deviceId: deviceProfile.deviceId, browser: BROWSER_TAG, pdpa: pdpaPayload() });
         btn.disabled = false;
         btn.textContent = 'เข้าสู่ระบบ';
         if (!r.ok) {
@@ -1595,7 +1628,9 @@
         closeLoginModal();
         renderAll();
         if (r.movedDevice) {
-          showToast(`ย้ายการใช้งานมาที่ ${BROWSER_NAME} บนมือถือเครื่องนี้แล้ว เบราว์เซอร์/มือถือเดิมจะออกจากระบบ ต่อไปใช้ ${BROWSER_NAME} ทุกครั้ง`, 'warning');
+          showToast(`ย้ายการใช้งานมาที่ ${OPEN_FROM} บนมือถือเครื่องนี้แล้ว ที่เดิมจะออกจากระบบ ต่อไปเปิดจาก ${OPEN_FROM} ทุกครั้ง`, 'warning');
+        } else if (r.switchedBack) {
+          showToast(`กลับมาใช้ ${OPEN_FROM} แล้ว ที่อื่นจะออกจากระบบ ต่อไปเปิดจาก ${OPEN_FROM} ที่เดียวทุกครั้ง`, 'warning');
         } else showToast(r.firstTime
           ? `ตั้งรหัสผ่านและผูกมือถือเครื่องนี้กับ ${r.profile.name} เรียบร้อย กรุณาจำรหัสผ่านไว้`
           : `ยินดีต้อนรับ ${r.profile.name}`, 'success');
@@ -1732,6 +1767,8 @@
       function detectInAppBrowser() {
         if (IS_STANDALONE) return '';
         if (/\bLine\//i.test(UA)) return 'LINE';
+        // แอป Google บน iPhone เปิดเว็บในตัวแอปเอง เก็บข้อมูลแยกจาก Safari จึงถือเป็นมือถือเครื่องใหม่ทุกครั้งที่สลับ
+        if (IS_IOS && /\bGSA\//.test(UA)) return 'Google';
         if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(UA)) return 'Facebook';
         if (/Instagram/i.test(UA)) return 'Instagram';
         if (/MicroMessenger/i.test(UA)) return 'WeChat';
@@ -1760,6 +1797,9 @@
         return 'เบราว์เซอร์อื่น';
       }
       const BROWSER_NAME = IN_APP_BROWSER ? ('แอป ' + IN_APP_BROWSER) : detectBrowserName();
+      // ชื่อที่ใช้บอกพนักงาน/ผู้ดูแลว่ากำลังเปิดจากที่ไหน (iPhone: Safari กับไอคอนแอปบนหน้าจอโฮม เก็บข้อมูลแยกกัน)
+      const OPEN_FROM = IS_STANDALONE ? 'ไอคอนแอปบนหน้าจอโฮม' : BROWSER_NAME;
+      const BROWSER_TAG = BROWSER_NAME + (IS_STANDALONE ? ' (ไอคอนแอป)' : '') + (IS_IOS ? ' iPhone' : IS_ANDROID ? ' Android' : '');
       const RECOMMENDED_BROWSER = IS_IOS ? 'Safari' : 'Chrome';
       const OTHER_BROWSER = (!IN_APP_BROWSER && (IS_IOS || IS_ANDROID) && BROWSER_NAME !== RECOMMENDED_BROWSER) ? BROWSER_NAME : '';
 
@@ -2593,7 +2633,7 @@
           renderAll();
           return;
         }
-        const r = await api({ type: 'me', token: session.token, deviceId: deviceProfile.deviceId, pdpa: pdpaPayload(), browser: BROWSER_NAME + (IS_IOS ? ' iPhone' : IS_ANDROID ? ' Android' : '') });
+        const r = await api({ type: 'me', token: session.token, deviceId: deviceProfile.deviceId, pdpa: pdpaPayload(), browser: BROWSER_TAG });
         if (r && r.ok) {
           applyServerConfig(r.config);
           holidays = r.holidays || [];
