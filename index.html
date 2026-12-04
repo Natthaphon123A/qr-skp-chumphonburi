@@ -1957,7 +1957,12 @@
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           return IN_APP_BROWSER
             ? `เบราว์เซอร์ในแอป ${IN_APP_BROWSER} ไม่รองรับกล้อง กรุณาเปิดลิงก์นี้ใน ${IS_IOS ? 'Safari' : 'Chrome'}`
-            : 'เบราว์เซอร์นี้ไม่รองรับกล้อง กรุณาใช้ Safari (iPhone) หรือ Chrome (Android)';
+            : IS_IOS
+              // iPhone: เว็บไม่มีกล้องให้ใช้เลย มักเพราะเปิดอยู่ในแอปอื่น (เช่น แอป Google) ไม่ใช่ Safari จริง หรือ iOS เก่ามาก
+              ? (IS_STANDALONE
+                ? 'ไอคอนแอปบนเครื่องนี้ใช้กล้องไม่ได้ (iOS อาจเก่าเกินไป) กรุณาเปิดลิงก์ในแอป Safari แทน และอัปเดต iOS ที่ การตั้งค่า > ทั่วไป > รายการอัปเดตซอฟต์แวร์'
+                : 'หน้านี้ไม่ได้เปิดอยู่ในแอป Safari โดยตรง (เช่น เปิดจากแอป Google หรือ LINE) จึงใช้กล้องไม่ได้ กรุณาคัดลอกลิงก์ไปวางในแอป Safari (เข็มทิศสีฟ้า) แล้วเปิดใหม่ ถ้ายังไม่ได้ ให้อัปเดต iOS')
+              : 'เบราว์เซอร์นี้ไม่รองรับกล้อง กรุณาใช้ Chrome';
         }
         if (/NotAllowed|Permission/i.test(name)) {
           if (IN_APP_BROWSER) return `ไม่ได้รับสิทธิ์กล้องในแอป ${IN_APP_BROWSER} กรุณาเปิดลิงก์นี้ใน ${IS_IOS ? 'Safari' : 'Chrome'} แทน`;
