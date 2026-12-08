@@ -23,6 +23,9 @@
   <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <style>
+    /* โหมดผู้ดูแลบนจอคอม: ใช้ความกว้างจอมากขึ้น */
+    body.admin-wide header > div, body.admin-wide main { max-width: 1600px; }
+
     body {
       font-family: 'Sarabun', 'Inter', sans-serif;
       background: linear-gradient(180deg, #f0fdf4 0%, #f8fafc 28%, #f8fafc 100%);
@@ -1066,6 +1069,14 @@
   <!-- ==================== EMPLOYEE LOGIN (v3) ==================== -->
   <div id="login-modal" class="hidden fixed inset-0 z-40 bg-emerald-950/80 backdrop-blur-sm flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <!-- เปิดบนคอมพิวเตอร์: ใช้เป็นหน้าผู้ดูแลอย่างเดียว (การสแกนลงเวลาต้องใช้มือถือที่ผูกไว้) -->
+      <div id="login-desktop-box" class="hidden space-y-3">
+        <h3 class="text-lg font-bold text-slate-900">เปิดบนคอมพิวเตอร์</h3>
+        <p class="text-sm text-slate-700">หน้าจอคอมใช้สำหรับ <b>ผู้ดูแลระบบ</b> ดูประวัติลงเวลา รายงาน KPI และจัดการพนักงาน</p>
+        <p class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2">การสแกนลงเวลาเข้า-ออกงาน ใช้ได้เฉพาะ <b>มือถือที่ผูกไว้</b> เท่านั้น บนคอมจึงไม่มีช่องเข้าสู่ระบบพนักงาน บัญชีพนักงานบนมือถือของท่านจะไม่ถูกย้ายหรือออกจากระบบ</p>
+        <button type="button" id="login-desktop-admin" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-sm font-bold">เข้าสู่ระบบผู้ดูแล (ใช้รหัส PIN)</button>
+      </div>
+      <div id="login-staff-part" class="space-y-4">
       <div>
         <h3 class="text-lg font-bold text-slate-900">เข้าสู่ระบบพนักงาน</h3>
         <p class="text-xs text-slate-600 mt-1">ต้องเข้าสู่ระบบก่อนสแกนลงเวลา บัญชีจะผูกกับมือถือเครื่องนี้เครื่องเดียว</p>
@@ -1087,6 +1098,7 @@
       <div class="flex items-center justify-between text-[11px] text-slate-500">
         <span>ลืมรหัสผ่าน / เปลี่ยนมือถือ: แจ้งผู้ดูแลให้กดรีเซ็ต</span>
         <button type="button" id="login-open-admin" class="font-semibold text-slate-700 hover:underline">ผู้ดูแลระบบ</button>
+      </div>
       </div>
     </div>
   </div>
@@ -1562,6 +1574,12 @@
       // ==================== EMPLOYEE LOGIN (v3) ====================
       function openLoginModal(msg) {
         if (isAdminUnlocked) return;
+        document.getElementById('login-desktop-box').classList.toggle('hidden', !IS_DESKTOP);
+        document.getElementById('login-staff-part').classList.toggle('hidden', IS_DESKTOP);
+        if (IS_DESKTOP) {
+          document.getElementById('login-modal').classList.remove('hidden');
+          return;
+        }
         if (!pdpaAccepted()) {
           showPdpaModal();
           return;
@@ -1709,6 +1727,12 @@
       }
 
       function requireSession() {
+        if (IS_DESKTOP && !session) {
+          if (cameraRunning) stopCamera();
+          if (outingCameraRunning) stopOutingCamera();
+          openLoginModal();
+          return false;
+        }
         if (!pdpaAccepted()) {
           showPdpaModal();
           return false;
@@ -1755,6 +1779,10 @@
       const UA = navigator.userAgent || '';
       const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       const IS_ANDROID = /Android/i.test(UA);
+      // คอมพิวเตอร์ (Windows / Mac / Linux) ไม่ใช่มือถือหรือแท็บเล็ต: ใช้เป็นหน้าผู้ดูแลอย่างเดียว
+      // ต่อท้ายลิงก์ด้วย ?mobile=1 ถ้าต้องการบังคับให้ทำงานแบบมือถือ (เช่น ทดสอบ)
+      const IS_DESKTOP = !IS_IOS && !IS_ANDROID && !/Mobi|Tablet|iPad|Silk|KFAPWI|PlayBook|BB10/i.test(UA) &&
+        !/[?&]mobile=1\b/.test(location.search);
       // เปิดจากไอคอนแอปที่ติดตั้งไว้ (PWA) หรือไม่
       // iPhone ตอนเปิดจากไอคอนบนหน้าจอโฮม จะไม่มีคำว่า Safari ใน UA ต้องเช็กตรงนี้ก่อน ไม่งั้นจะขึ้นกล่อง "แนะนำให้เปิดด้วย Safari" ผิด ๆ
       const IS_STANDALONE = (function () {
@@ -3450,6 +3478,8 @@
       }
 
       function updateAdminUi() {
+        // จอคอม + โหมดผู้ดูแล: ขยายพื้นที่ให้กว้างขึ้น ตารางเห็นครบทุกคอลัมน์
+        document.body.classList.toggle('admin-wide', Boolean(isAdminUnlocked && IS_DESKTOP));
         document.querySelectorAll('.admin-only').forEach((el) => {
           el.classList.toggle('hidden', !isAdminUnlocked);
         });
@@ -3652,6 +3682,10 @@
           document.getElementById(id).addEventListener('keydown', (e) => {
             if (e.key === 'Enter') submitLogin();
           });
+        });
+        document.getElementById('login-desktop-admin').addEventListener('click', () => {
+          closeLoginModal();
+          document.getElementById('btn-admin-toggle').click();
         });
         document.getElementById('login-open-admin').addEventListener('click', () => {
           closeLoginModal();
@@ -3885,6 +3919,7 @@
           loadAdminData(true);
           closeAdminModal();
           updateAdminUi();
+          if (IS_DESKTOP) switchTab('logs');
           showToast('เข้าสู่ระบบผู้ดูแลเรียบร้อยแล้ว', 'success');
         });
         adminPinInput.addEventListener('keydown', (e) => {
@@ -4088,8 +4123,9 @@
       updateClock();
       setInterval(updateClock, 1000);
       renderAll();
-      refreshGps(true);
-      if (!pdpaAccepted()) showPdpaModal();
+      if (!IS_DESKTOP) refreshGps(true);   // คอมไม่ต้องขอตำแหน่ง GPS
+      if (IS_DESKTOP) { if (!session) openLoginModal(); }
+      else if (!pdpaAccepted()) showPdpaModal();
       else if (!session) openLoginModal();
       fetchFromGoogleSheet(true);
     })();
