@@ -4444,21 +4444,91 @@
         if (typeof window.showToast === 'function') { try { window.showToast('ติดตั้งแอปเรียบร้อย เปิดได้จากไอคอนบนหน้าจอ', 'success'); } catch (e) {} }
       });
 
-      // ---------- 2b) iPhone Safari: บอกวิธีเพิ่มไปยังหน้าจอโฮม ----------
+      // ---------- 2b) iPhone: บอกวิธีเพิ่มไปยังหน้าจอโฮม แยกตามเบราว์เซอร์ ----------
+      // ขั้นตอน Safari คัดจากคู่มือ Apple (support.apple.com/th-th/guide/iphone/iphea86e5236/ios, iOS 26/27)
+      // ขั้นตอน Chrome คัดจากความช่วยเหลือ Google (support.google.com/chrome/answer/15085120, iPhone)
+      // iOS 16.4 ขึ้นไป เบราว์เซอร์อื่น (Chrome/Edge/Firefox) มีปุ่ม "เพิ่มไปยังหน้าจอโฮม" ในเมนูแชร์ได้ (webkit.org/blog/13966)
+      // เบราว์เซอร์ในแอป (LINE, แอป Google, Facebook) ไม่มีปุ่มนี้เลย ต้องออกไปเปิดใน Safari ก่อน
       var SHARE_ICON = '<svg id="pwa-share" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         '<path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
-      if (iosSafari && !standalone() && !hiddenByUser()) {
+      CSS += '#pwa-sheet{max-height:calc(100vh - 24px - env(safe-area-inset-bottom,0px));overflow-y:auto}' +
+        '#pwa-sheet .tip{margin-top:6px;font-size:12.5px;color:#475569}' +
+        '#pwa-help{display:block;margin:18px auto 4px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;font-family:inherit}';
+      var iosGoogleApp = isIOS && /\bGSA\//.test(ua);
+      // เบราว์เซอร์อื่นบน iPhone ที่ไม่ใช่ Safari และไม่ใช่แอปแชต/แอป Google
+      var iosOtherName = (isIOS && !inApp && !iosGoogleApp && !iosSafari) ?
+        (/CriOS/.test(ua) ? 'Chrome' : /EdgiOS/.test(ua) ? 'Edge' : /FxiOS/.test(ua) ? 'Firefox' : /OPiOS|OPT\//.test(ua) ? 'Opera' : 'เบราว์เซอร์นี้') : '';
+      var iosVer = (function () { var m = ua.match(/OS (\d+)[_.](\d+)/); return m ? Number(m[1]) + Number(m[2]) / 100 : 0; })();
+      // iOS 16.4 ขึ้นไป (ถ้าอ่านเวอร์ชันไม่ได้ ถือว่าใหม่)
+      var iosOtherCanAdd = !!iosOtherName && (!iosVer || iosVer >= 16.04);
+      var inAppName = /\bLine\//i.test(ua) ? 'LINE' : iosGoogleApp ? 'Google' : /FBAN|FBAV|FB_IAB|FBIOS/i.test(ua) ? 'Facebook' :
+        /Instagram/i.test(ua) ? 'Instagram' : /MicroMessenger/i.test(ua) ? 'WeChat' : /TikTok|musical_ly|BytedanceWebview/i.test(ua) ? 'TikTok' : 'นี้';
+      function B(t) { return '<b style="display:inline">' + t + '</b>'; }
+      var WARN_IOS = '<div class="warn">เปิดจากไอคอนครั้งแรก ต้องเข้าสู่ระบบด้วยรหัสพนักงานและรหัสผ่านอีก 1 ครั้ง หลังจากนั้นให้ใช้แต่ไอคอนนี้ ไม่ต้องสลับกลับไปเปิดในเบราว์เซอร์</div>';
+      var OK_BTNS = '<div class="btns"><button type="button" class="no">ไม่ต้องแสดงอีก</button><button type="button" class="go">เข้าใจแล้ว</button></div>';
+      function safariSteps() {
+        return '<ol><li>แตะ ' + B('•••') + ' แล้วแตะ ' + B('แชร์') + ' (หรือแตะปุ่มแชร์ ' + SHARE_ICON + ' ถ้ามีที่แถบล่าง)</li>' +
+          '<li>เลื่อนลงแล้วแตะ ' + B('เพิ่มไปยังหน้าจอโฮม') +
+          '<div class="tip">ถ้าไม่เห็น: เลื่อนลงล่างสุด แตะ ' + B('แก้ไขการทำงาน') + ' แล้วแตะ ' + B('+ เพิ่มไปยังหน้าจอโฮม') + '</div></li>' +
+          '<li>ถ้ามีสวิตช์ ' + B('เปิดเป็นแอปหน้าเว็บ') + ' ให้เปิดไว้</li>' +
+          '<li>แตะ ' + B('เพิ่ม') + '</li></ol>';
+      }
+      // เนื้อหาในแถบ ตามเบราว์เซอร์ที่เปิดอยู่ ('' = ไม่ต้องแสดง)
+      function installHtml() {
+        if (iosSafari) return HEAD + safariSteps() + WARN_IOS + OK_BTNS;
+        if (iosOtherCanAdd) {
+          return HEAD + '<ol><li>แตะปุ่มแชร์ ' + SHARE_ICON + ' ของ ' + iosOtherName +
+            (iosOtherName === 'Chrome' ? ' (อยู่ทางขวาของช่องที่อยู่เว็บ)' : ' (หรือแตะเมนู ••• / ☰ ก่อน)') + '</li>' +
+            '<li>แตะ ' + B('เพิ่มไปยังหน้าจอโฮม') + ' (บางแอปเขียนว่า ' + B('เพิ่มไปยังหน้าจอหลัก') + ')</li>' +
+            '<li>แตะ ' + B('เพิ่ม') + '</li></ol>' +
+            '<div class="tip">ถ้าไม่มีปุ่มนี้ ให้เปิดลิงก์นี้ใน Safari แล้วทำตามขั้นตอนใน Safari</div>' + WARN_IOS + OK_BTNS;
+        }
+        if (iosOtherName) {
+          return HEAD + '<div class="tip" style="font-size:14px;color:#334155">iOS เวอร์ชันนี้ เพิ่มแอปลงหน้าจอได้จาก ' + B('Safari') + ' เท่านั้น ให้เปิดลิงก์นี้ใน Safari แล้วทำตามนี้</div>' +
+            safariSteps() + WARN_IOS + OK_BTNS;
+        }
+        if (isIOS && (inApp || iosGoogleApp)) {
+          return HEAD + '<div class="tip" style="font-size:14px;color:#334155">แอป ' + inAppName + ' ไม่มีปุ่มเพิ่มไปยังหน้าจอโฮม ต้องเปิดลิงก์นี้ใน ' + B('Safari') + ' ก่อน แล้วทำตามนี้</div>' +
+            safariSteps() + OK_BTNS;
+        }
+        if (isAndroid && !deferred) {
+          return HEAD + '<ol><li>เปิดหน้านี้ด้วย ' + B('Chrome') + '</li><li>แตะ ' + B('⋮') + ' มุมขวาบน แล้วเลือก ' + B('ติดตั้งแอป') +
+            ' (บางรุ่นเขียนว่า ' + B('เพิ่มลงในหน้าจอหลัก') + ')</li><li>แตะ ' + B('ติดตั้ง') + '</li></ol>' + OK_BTNS;
+        }
+        return '';
+      }
+      // ขึ้นเองอัตโนมัติ: iPhone Safari และเบราว์เซอร์อื่นบน iPhone (LINE/แอป Google มีกล่องให้ออกไป Safari อยู่แล้ว)
+      if ((iosSafari || iosOtherName) && !standalone() && !hiddenByUser()) {
         window.addEventListener('load', function () {
           setTimeout(function () { whenIdle(function () {
-            openSheet(HEAD +
-              '<ol><li>แตะปุ่มแชร์ ' + SHARE_ICON + ' ที่แถบล่างของ Safari (บางรุ่นต้องแตะ ••• ก่อน)</li>' +
-              '<li>เลื่อนลงแล้วแตะ <b style="display:inline">เพิ่มไปยังหน้าจอโฮม</b></li>' +
-              '<li>แตะ <b style="display:inline">เพิ่ม</b> มุมขวาบน</li></ol>' +
-              '<div class="warn">เปิดจากไอคอนครั้งแรก ต้องเข้าสู่ระบบด้วยรหัสพนักงานและรหัสผ่านอีก 1 ครั้ง หลังจากนั้นให้ใช้แต่ไอคอนนี้ ไม่ต้องสลับกลับไปเปิดใน Safari</div>' +
-              '<div class="btns"><button type="button" class="no">ไม่ต้องแสดงอีก</button><button type="button" class="go">เข้าใจแล้ว</button></div>');
+            if (standalone() || document.getElementById('pwa-sheet')) return;
+            var h = installHtml();
+            if (h) openSheet(h);
           }); }, 4000);
         });
       }
+      // ปุ่ม "วิธีติดตั้งแอป" ท้ายหน้า (เปิดดูได้ตลอด แม้เคยกด "ไม่ต้องแสดงอีก")
+      function openHelp() {
+        if (deferred) { var p = deferred; deferred = null; p.prompt(); return; }
+        closeSheet();
+        setTimeout(function () {
+          var h = installHtml();
+          if (h) openSheet(h, function () { closeSheet(); });
+        }, document.getElementById('pwa-sheet') ? 520 : 0);
+      }
+      window.showInstallHelp = openHelp;
+      function addHelpButton() {
+        if (standalone() || !(isIOS || isAndroid) || document.getElementById('pwa-help')) return;
+        var main = document.querySelector('main') || document.body;
+        addCss();
+        var b = document.createElement('button');
+        b.id = 'pwa-help'; b.type = 'button';
+        b.className = 'no-print';
+        b.textContent = '📲 วิธีติดตั้งแอปไว้บนหน้าจอ';
+        b.addEventListener('click', openHelp);
+        main.appendChild(b);
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addHelpButton); else addHelpButton();
 
       // ---------- 3) แจ้งเมื่อมีเวอร์ชันใหม่ ----------
       // เทียบ ETag / Last-Modified ของหน้าเว็บกับตอนที่เปิด ถ้าเปลี่ยนแปลว่ามีการอัปโหลดไฟล์ใหม่ขึ้น GitHub
