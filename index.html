@@ -1094,6 +1094,7 @@
       <div id="login-error" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></div>
       <div id="login-storage-warning" class="hidden text-xs text-rose-800 bg-rose-50 border border-rose-300 rounded-xl p-2.5"></div>
       <p id="login-device-info" class="text-[11px] text-slate-500"></p>
+      <p id="login-new-place-hint" class="hidden text-xs text-sky-900 bg-sky-50 border border-sky-200 rounded-lg p-2"></p>
       <button type="button" id="login-submit" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white text-sm font-bold">เข้าสู่ระบบ</button>
       <div class="flex items-center justify-between text-[11px] text-slate-500">
         <span>ลืมรหัสผ่าน / เปลี่ยนมือถือ: แจ้งผู้ดูแลให้กดรีเซ็ต</span>
@@ -1387,6 +1388,7 @@
         } catch (e) { return false; }
       }
       let STORAGE_OK = true;
+      let DEVICE_IS_NEW = false;
 
       function playBeep(isWarning) {
         const soundEl = document.getElementById('toggle-sound');
@@ -1476,7 +1478,10 @@
         } catch (e) {
           // Ignore storage read errors
         }
-        if (!deviceProfile.deviceId) deviceProfile.deviceId = generateDeviceId();
+        if (!deviceProfile.deviceId) {
+          deviceProfile.deviceId = generateDeviceId();
+          DEVICE_IS_NEW = true;   // ที่นี่ (เบราว์เซอร์/ไอคอนนี้) ยังไม่เคยใช้แอป หรือข้อมูลเว็บถูกล้าง
+        }
         STORAGE_OK = storageWorks();
         // ขอให้เบราว์เซอร์ไม่ลบข้อมูลของเว็บนี้เอง (ช่วยให้รหัสเครื่องอยู่นานขึ้น ถ้าเบราว์เซอร์ไม่รองรับก็ไม่เป็นไร)
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
@@ -1602,6 +1607,12 @@
       function renderLoginDeviceInfo() {
         const info = document.getElementById('login-device-info');
         if (info) info.textContent = `รหัสเครื่องนี้: …${String(deviceProfile.deviceId || '').slice(-6)} | เปิดจาก: ${OPEN_FROM}${IS_IOS ? ' (iPhone)' : IS_ANDROID ? ' (Android)' : ''}`;
+        // อธิบายว่าทำไมต้องกด PDPA + กรอกรหัสอีก ทั้งที่เคยใช้แล้ว (ไม่ใช่ระบบเสีย)
+        const newHint = document.getElementById('login-new-place-hint');
+        if (newHint) {
+          newHint.classList.toggle('hidden', !DEVICE_IS_NEW);
+          newHint.textContent = `ถ้าเคยใช้แอปนี้แล้ว แต่ต้องกดยอมรับ PDPA และกรอกรหัสอีก แปลว่าครั้งนี้เปิดจากที่ใหม่ (${OPEN_FROM}) ซึ่งมือถือแยกความจำไว้คนละที่ กรอกรหัสพนักงาน + รหัสผ่านเดิมได้เลย แล้วต่อไปให้เปิดจาก ${OPEN_FROM} ที่เดียวทุกครั้ง (ถ้าไปเปิดจากที่อื่นเพิ่มอีก ระบบจะไม่ให้ย้ายเองจนครบ 7 วัน)`;
+        }
         const warn = document.getElementById('login-storage-warning');
         if (warn) {
           warn.classList.toggle('hidden', STORAGE_OK);
@@ -1652,6 +1663,7 @@
         } else showToast(r.firstTime
           ? `ตั้งรหัสผ่านและผูกมือถือเครื่องนี้กับ ${r.profile.name} เรียบร้อย กรุณาจำรหัสผ่านไว้`
           : `ยินดีต้อนรับ ${r.profile.name}`, 'success');
+        if (!IS_DESKTOP) refreshGps(true);   // เข้าสู่ระบบอาจใช้เวลานาน ดึงตำแหน่งใหม่ให้พร้อมสแกน
         fetchFromGoogleSheet(true);
       }
 
@@ -1716,6 +1728,7 @@
         pdpaConsent = { version: PDPA_VERSION, acceptedAt: local + tz };
         try { localStorage.setItem(STORAGE_KEY_PDPA, JSON.stringify(pdpaConsent)); } catch (e) {}
         document.getElementById('pdpa-modal').classList.add('hidden');
+        if (!IS_DESKTOP) refreshGps(true);   // อ่านข้อความ PDPA อาจนานจน GPS เก่า ดึงใหม่ให้
         if (session) fetchFromGoogleSheet(true);   // ส่งหลักฐานไประบบกลางทันที
         else openLoginModal();
       }
@@ -2118,12 +2131,13 @@
         }
       }
 
-      function refreshGps(silent, onSuccess) {
+      function refreshGps(silent, onSuccess, onFail) {
         if (!('geolocation' in navigator)) {
           gpsStatusState = 'error';
           gpsErrorMsg = 'อุปกรณ์นี้ไม่รองรับการดึงพิกัด GPS';
           renderGpsStatus();
           if (!silent) showToast(gpsErrorMsg, 'error');
+          if (typeof onFail === 'function') onFail();
           return;
         }
         gpsStatusState = 'checking';
@@ -2159,6 +2173,7 @@
             }
             renderGpsStatus();
             if (!silent) showToast(gpsErrorMsg, 'warning');
+            if (typeof onFail === 'function') onFail();
           },
           { enableHighAccuracy: true, timeout: 20000, maximumAge: 15000 }
         );
@@ -2192,6 +2207,37 @@
         showToast(meta, tone === 'info' ? 'info' : (tone === 'warning' ? 'warning' : 'error'));
       }
 
+      // GPS เก่าเกิน 5 นาที หรือยังหาไม่เจอ ตอนสแกนบัตร: หาตำแหน่งใหม่ให้เอง แล้วทำต่ออัตโนมัติ
+      // (เดิมขึ้น "ไม่สามารถลงเวลานอกพื้นที่" ทันที ทั้งที่อยู่ในสหกรณ์ เกิดบ่อยหลังกดยอมรับ PDPA + เข้าสู่ระบบใหม่
+      //  เพราะ GPS ถูกดึงไว้ตอนเปิดหน้าเว็บ ซึ่งนานเกิน 5 นาทีแล้ว)
+      // คืนค่า true = กำลังจัดการให้อยู่ ผู้เรียกให้หยุดรอ
+      let gpsWaitingForScan = false;
+      function waitForGpsThen(gpsCheck, retryFn, onFail) {
+        if (!gpsCheck || (gpsCheck.code !== 'stale_gps' && gpsCheck.code !== 'no_user_gps')) return false;
+        if (gpsWaitingForScan) {
+          showToast('กำลังหาตำแหน่ง GPS กรุณาถือมือถือนิ่งๆ สักครู่', 'info');
+          return true;
+        }
+        gpsWaitingForScan = true;
+        showScanFeedback({
+          title: 'กำลังหาตำแหน่ง GPS',
+          meta: 'ระบบกำลังตรวจตำแหน่งปัจจุบันให้ใหม่ (ไม่เกิน 20 วินาที) เสร็จแล้วจะบันทึกต่อให้เอง ไม่ต้องสแกนซ้ำ',
+          time: `${getLocalTimeStr()} น.`,
+          typeLabel: 'รอ GPS',
+          badge: 'กำลังหาตำแหน่ง...',
+          tone: 'info',
+          photo: ''
+        });
+        refreshGps(true, () => {
+          gpsWaitingForScan = false;
+          retryFn();
+        }, () => {
+          gpsWaitingForScan = false;
+          onFail(checkGpsEligibility());
+        });
+        return true;
+      }
+
       // พนักงานสแกนบัตรของตัวเอง (เซิร์ฟเวอร์เป็นผู้ตัดสินว่าเป็นเข้า/ออก)
       function initiateAttendance(rawCode) {
         if (isSubmittingAttendance) {
@@ -2202,7 +2248,11 @@
 
         const gpsCheck = checkGpsEligibility();
         if (!gpsCheck.allowed) {
-          attendanceError('ไม่สามารถลงเวลานอกพื้นที่สหกรณ์ได้', gpsCheck.reason, 'ตรวจสอบ GPS ไม่ผ่าน', 'ล็อกการสแกน (GPS)');
+          const gpsFail = (c) => attendanceError(
+            c.code === 'out_of_range' ? 'ไม่สามารถลงเวลานอกพื้นที่สหกรณ์ได้' : 'ยังหาตำแหน่ง GPS ไม่ได้',
+            c.reason, 'ตรวจสอบ GPS ไม่ผ่าน', 'ล็อกการสแกน (GPS)');
+          if (waitForGpsThen(gpsCheck, () => initiateAttendance(rawCode), gpsFail)) return;
+          gpsFail(gpsCheck);
           return;
         }
 
@@ -2739,8 +2789,9 @@
         if (!requireSession()) return;
         const gpsCheck = checkGpsEligibility();
         if (!gpsCheck.allowed) {
-          playBeep(true);
-          showToast(gpsCheck.reason, 'error');
+          const gpsFail = (c) => { playBeep(true); showToast(c.reason, 'error'); };
+          if (waitForGpsThen(gpsCheck, () => initiateOuting(rawCode, forcedAction), gpsFail)) return;
+          gpsFail(gpsCheck);
           return;
         }
 
