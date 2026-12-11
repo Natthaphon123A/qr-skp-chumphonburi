@@ -1075,6 +1075,8 @@
         <p class="text-sm text-slate-700">หน้าจอคอมใช้สำหรับ <b>ผู้ดูแลระบบ</b> ดูประวัติลงเวลา รายงาน KPI และจัดการพนักงาน</p>
         <p class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2">การสแกนลงเวลาเข้า-ออกงาน ใช้ได้เฉพาะ <b>มือถือที่ผูกไว้</b> เท่านั้น บนคอมจึงไม่มีช่องเข้าสู่ระบบพนักงาน บัญชีพนักงานบนมือถือของท่านจะไม่ถูกย้ายหรือออกจากระบบ</p>
         <button type="button" id="login-desktop-admin" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-sm font-bold">เข้าสู่ระบบผู้ดูแล (ใช้รหัส PIN)</button>
+        <button type="button" id="login-force-mobile" class="w-full py-2 rounded-xl border border-slate-300 text-slate-700 text-sm">นี่คือมือถือ ใช้หน้าสแกนลงเวลา</button>
+        <p class="text-[11px] text-slate-500">ถ้าเปิดจากมือถือแล้วเห็นหน้านี้ อาจเปิด "เว็บไซต์เวอร์ชันเดสก์ท็อป" ไว้ในเบราว์เซอร์ กดปุ่มด้านบน หรือปิดเมนูนั้นแล้วโหลดหน้าใหม่</p>
       </div>
       <div id="login-staff-part" class="space-y-4">
       <div>
@@ -1816,8 +1818,27 @@
       const IS_ANDROID = /Android/i.test(UA);
       // คอมพิวเตอร์ (Windows / Mac / Linux) ไม่ใช่มือถือหรือแท็บเล็ต: ใช้เป็นหน้าผู้ดูแลอย่างเดียว
       // ต่อท้ายลิงก์ด้วย ?mobile=1 ถ้าต้องการบังคับให้ทำงานแบบมือถือ (เช่น ทดสอบ)
+      // มือถือที่เปิด "เว็บไซต์เวอร์ชันเดสก์ท็อป" (Chrome / Samsung Internet / Firefox บน Android) จะส่ง UA แบบคอม Linux
+      // ไม่มีคำว่า Android จึงต้องดูจากหน้าจอสัมผัสด้วย: มือถือมีแต่นิ้ว (pointer: coarse) ไม่มีเมาส์/ทัชแพด (any-pointer: fine)
+      // โน้ตบุ๊กจอสัมผัสยังมีทัชแพด จึงยังนับเป็นคอมเหมือนเดิม
+      const IS_TOUCH_ONLY = (function () {
+        try {
+          const uad = navigator.userAgentData;
+          if (uad && (uad.mobile === true || /Android|iOS/i.test(uad.platform || ''))) return true;
+          if (!(navigator.maxTouchPoints > 0) || !window.matchMedia) return false;
+          return window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
+        } catch (e) { return false; }
+      })();
+      // บังคับโหมดมือถือค้างไว้ในเครื่องนี้: ?mobile=1 หรือปุ่ม "นี่คือมือถือ" (ยกเลิกด้วย ?mobile=0)
+      const FORCE_MOBILE = (function () {
+        try {
+          if (/[?&]mobile=0\b/.test(location.search)) { localStorage.removeItem('skp_force_mobile'); return false; }
+          if (/[?&]mobile=1\b/.test(location.search)) { localStorage.setItem('skp_force_mobile', '1'); return true; }
+          return localStorage.getItem('skp_force_mobile') === '1';
+        } catch (e) { return /[?&]mobile=1\b/.test(location.search); }
+      })();
       const IS_DESKTOP = !IS_IOS && !IS_ANDROID && !/Mobi|Tablet|iPad|Silk|KFAPWI|PlayBook|BB10/i.test(UA) &&
-        !/[?&]mobile=1\b/.test(location.search);
+        !IS_TOUCH_ONLY && !FORCE_MOBILE;
       // เปิดจากไอคอนแอปที่ติดตั้งไว้ (PWA) หรือไม่
       // iPhone ตอนเปิดจากไอคอนบนหน้าจอโฮม จะไม่มีคำว่า Safari ใน UA ต้องเช็กตรงนี้ก่อน ไม่งั้นจะขึ้นกล่อง "แนะนำให้เปิดด้วย Safari" ผิด ๆ
       const IS_STANDALONE = (function () {
@@ -3817,6 +3838,12 @@
         document.getElementById('login-desktop-admin').addEventListener('click', () => {
           closeLoginModal();
           document.getElementById('btn-admin-toggle').click();
+        });
+        document.getElementById('login-force-mobile').addEventListener('click', () => {
+          try { localStorage.setItem('skp_force_mobile', '1'); } catch (e) {}
+          const u = new URL(location.href);
+          u.searchParams.set('mobile', '1');
+          location.replace(u.toString());
         });
         document.getElementById('login-open-admin').addEventListener('click', () => {
           closeLoginModal();
