@@ -52,8 +52,8 @@ const LOCKOUT_SEC = 15 * 60;
 const DEVICE_SELF_MOVE_DAYS = 7;   // พนักงานย้ายมือถือ/เบราว์เซอร์เองได้ 1 ครั้งต่อ 7 วัน (ใช้รหัสผ่าน)
 
 // คอลัมน์ (เริ่มที่ 1)
-const EMP = { ID: 1, NAME: 2, DEPT: 3, DEVICE: 5, PWHASH: 6, SALT: 7, TOKEN: 8, WIDTH: 8 };
-const EMP_HEADERS = ['รหัสพนักงาน', 'ชื่อ-สกุล', 'แผนก', '', 'รหัสเครื่องที่ผูก', 'รหัสผ่าน (เข้ารหัสแล้ว)', 'salt', 'token (เข้ารหัสแล้ว)'];
+const EMP = { ID: 1, NAME: 2, DEPT: 3, DEVICE: 5, PWHASH: 6, SALT: 7, TOKEN: 8, MODEL: 9, OPENED: 10, WIDTH: 10 };
+const EMP_HEADERS = ['รหัสพนักงาน', 'ชื่อ-สกุล', 'แผนก', '', 'รหัสเครื่องที่ผูก', 'รหัสผ่าน (เข้ารหัสแล้ว)', 'salt', 'token (เข้ารหัสแล้ว)', 'รุ่นมือถือ', 'เปิดจาก (เบราว์เซอร์)'];
 const LOG = { DATE: 1, EMP: 2, NAME: 3, DEPT: 4, IN: 5, IN_ST: 6, OUT: 7, OUT_ST: 8, DIST: 9, COORDS: 10, PHOTO_IN: 11, PHOTO_OUT: 12, NOTE: 13, REASON: 14, REVIEW: 15, WIDTH: 15 };
 const LOG_HEADERS = ['วันที่', 'รหัสพนักงาน', 'ชื่อ-สกุล', 'แผนก', 'เวลาเข้า', 'สถานะเข้า', 'เวลาออก', 'สถานะออก', 'ระยะ (ม.)', 'พิกัด', 'ภาพตอนเข้า', 'ภาพตอนออก', 'หมายเหตุ', 'เหตุที่เข้าหลังเวลา', 'ผลตรวจผู้ดูแล'];
 
@@ -212,7 +212,9 @@ function empFromRow(r, idx) {
     deviceId: String(r[EMP.DEVICE - 1] || '').trim(),
     pwHash: String(r[EMP.PWHASH - 1] || '').trim(),
     salt: String(r[EMP.SALT - 1] || '').trim(),
-    tokenHash: String(r[EMP.TOKEN - 1] || '').trim()
+    tokenHash: String(r[EMP.TOKEN - 1] || '').trim(),
+    model: String(r[EMP.MODEL - 1] || '').trim(),
+    opened: String(r[EMP.OPENED - 1] || '').trim()
   };
 }
 function findEmp(rows, empId) {
@@ -223,6 +225,12 @@ function findEmp(rows, empId) {
   return null;
 }
 function publicEmp(emp) { return { id: emp.id, name: emp.name, dept: emp.dept }; }
+
+// รุ่นมือถือที่พนักงานยืนยัน/แก้เอง หรือที่หน้าเว็บเดาให้ (ข้อความสั้น ๆ ไม่เกิน 60 ตัว)
+// ตัดเครื่องหมาย = + - @ ตัวแรกออก กัน Google Sheets มองเป็นสูตร
+function cleanModel(v) {
+  return String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[=+\-@]+/, '').slice(0, 60);
+}
 
 function loadHolidays() {
   const sh = sheetWithHeaders(SHEET_HOL, ['วันที่ (yyyy-MM-dd)', 'ชื่อวันหยุด']);
@@ -359,10 +367,12 @@ function handleLogin(d) {
     }
     clearFails('login:' + empId);
     const token = newSecret();
-    writeCells(sh, emp.row, EMP.DEVICE, [deviceId, emp.pwHash, emp.salt, sha256Hex(token)]);
-    if (firstTime) audit(emp.id, 'ลงทะเบียนครั้งแรก', 'ผูกเครื่อง ' + deviceId.slice(-6));
+    const model = cleanModel(d.model) || (emp.deviceId === deviceId ? emp.model : '');
+    const opened = cleanModel(d.browser);
+    writeCells(sh, emp.row, EMP.DEVICE, [deviceId, emp.pwHash, emp.salt, sha256Hex(token), model, opened]);
+    if (firstTime) audit(emp.id, 'ลงทะเบียนครั้งแรก', 'ผูกเครื่อง ' + deviceId.slice(-6) + (model ? ' | รุ่น ' + model : ''));
     if (switchedBack) audit(emp.id, 'สลับกลับเครื่อง/เบราว์เซอร์เดิม', 'เครื่อง ' + emp.deviceId.slice(-6) + ' → ' + deviceId.slice(-6) + ' | ' + String(d.browser || '').slice(0, 40));
-    if (movedDevice) audit(emp.id, 'ย้ายเครื่องเอง (ใช้รหัสผ่าน)', 'เครื่องเดิม ' + emp.deviceId.slice(-6) + ' → เครื่องใหม่ ' + deviceId.slice(-6) + ' | ' + String(d.browser || '').slice(0, 40));
+    if (movedDevice) audit(emp.id, 'ย้ายเครื่องเอง (ใช้รหัสผ่าน)', 'เครื่องเดิม ' + emp.deviceId.slice(-6) + ' → เครื่องใหม่ ' + deviceId.slice(-6) + ' | ' + String(d.browser || '').slice(0, 40) + (model ? ' | รุ่น ' + model : ''));
     return { ok: true, token, firstTime, movedDevice, switchedBack, profile: publicEmp(emp) };
   });
   res.pdpaOk = hasConsent(res.profile, deviceId) || recordConsent(res.profile, d);
@@ -396,6 +406,19 @@ function handleChangePassword(d) {
   });
 }
 
+// พนักงานที่ผูกเครื่องไว้ก่อนมีช่องรุ่นมือถือ: เติมรุ่นที่หน้าเว็บเดาให้ครั้งเดียว (ไม่ทับค่าที่มีแล้ว)
+function fillModelIfEmpty(emp, d) {
+  const model = cleanModel(d.model);
+  if (!model || emp.model) return;
+  try {
+    withLock(() => {
+      const { sh, rows } = loadEmployees();
+      const cur = findEmp(rows, emp.id);
+      if (cur && !cur.model && cur.deviceId === emp.deviceId) writeCells(sh, cur.row, EMP.MODEL, [model, cleanModel(d.browser)]);
+    });
+  } catch (e) { console.warn('fillModelIfEmpty: ' + e); }
+}
+
 function handleMe(d) {
   const emp = requireEmployee(d);
   const today = todayStr();
@@ -403,6 +426,7 @@ function handleMe(d) {
   const logs = readLogs().filter((l) => l.empId === emp.id && l.date >= since);
   const outings = readOutings().filter((o) => o.empId === emp.id && o.date >= since);
   const pdpaOk = hasConsent(emp, d.deviceId) || recordConsent(emp, d);
+  fillModelIfEmpty(emp, d);
   return { ok: true, pdpaOk, profile: publicEmp(emp), today, logs, outings, holidays: loadHolidays(), config: publicConfig(), serverTime: nowTimeStr() };
 }
 
@@ -625,7 +649,7 @@ function handleAdminData(d) {
   const { rows } = loadEmployees();
   const employees = rows.map(empFromRow).filter((e) => e.id).map((e) => ({
     id: e.id, name: e.name, dept: e.dept,
-    deviceBound: Boolean(e.deviceId), deviceTail: e.deviceId ? e.deviceId.slice(-6) : '',
+    deviceBound: Boolean(e.deviceId), deviceTail: e.deviceId ? e.deviceId.slice(-6) : '', model: e.model, opened: e.opened,
     hasPassword: Boolean(e.pwHash), loggedIn: Boolean(e.tokenHash)
   }));
   return {
@@ -747,7 +771,7 @@ function handleAdminResetDevice(d) {
     const emp = findEmp(rows, d.empId);
     if (!emp) fail('ไม่พบรหัสพนักงาน');
     // ล้างเครื่อง, รหัสผ่าน, token  พนักงานจะตั้งรหัสผ่านใหม่ตอน login ครั้งถัดไป
-    writeCells(sh, emp.row, EMP.DEVICE, ['', '', '', '']);
+    writeCells(sh, emp.row, EMP.DEVICE, ['', '', '', '', '', '']);
     clearFails('login:' + emp.id);
     PropertiesService.getScriptProperties().deleteProperty('DEVMOVE_' + emp.id);
     PropertiesService.getScriptProperties().deleteProperty('DEVPREV_' + emp.id);
@@ -775,7 +799,7 @@ function handleAdminSaveEmployee(d) {
       audit('ผู้ดูแล', 'แก้ข้อมูลพนักงาน', id + ' ' + name + ' / ' + dept);
     } else {
       if (dup) fail('รหัสพนักงาน ' + id + ' มีอยู่แล้ว');
-      appendRowText(sh, [id, name, dept, '', '', '', '', '']);
+      appendRowText(sh, [id, name, dept, '', '', '', '', '', '', '']);
       audit('ผู้ดูแล', 'เพิ่มพนักงาน', id + ' ' + name + ' / ' + dept);
     }
     return { ok: true };
