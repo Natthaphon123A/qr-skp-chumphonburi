@@ -1277,11 +1277,11 @@ input[type="range"].slider:focus-visible {
           <div>
             <span class="text-xs font-bold text-emerald-700 tracking-wider">บัตรประจำตัวพนักงาน</span>
             <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">บัตร QR พนักงานทั้งหมด (<span id="badge-visible-count" class="font-num">17</span> คน)</h2>
-            <p class="text-xs sm:text-sm text-slate-600 mt-1">รหัส <strong>SKP-001 ถึง SKP-017</strong> พิมพ์ทีเดียวทั้งหมดเป็นตาราง 2 คอลัมน์แล้วตัดแจก หรือดาวน์โหลดทีละคนก็ได้</p>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">รหัส <strong>SKP-001 ถึง SKP-017</strong> กด “พิมพ์บัตรทั้งหมด” ได้ไฟล์ PDF ของทุกคน เปิดไฟล์แล้วสั่งพิมพ์ได้เลย หรือดาวน์โหลดทีละคนก็ได้</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
             <button type="button" id="btn-print-all-badges" class="btn-shine px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold shadow-md shadow-emerald-700/20 transition-all">
-              พิมพ์บัตรทั้งหมด
+              พิมพ์บัตรทั้งหมด (PDF)
             </button>
           </div>
         </div>
@@ -1302,6 +1302,7 @@ input[type="range"].slider:focus-visible {
           <div>
             <div class="text-sm font-bold text-emerald-900">ดาวน์โหลด QR Code พนักงานเป็นไฟล์ PDF</div>
             <p class="text-xs text-slate-600 mt-0.5">เลือกว่าจะเอาของใคร แล้วกดปุ่มดาวน์โหลด ได้ไฟล์ PDF ขนาด A4 พร้อมพิมพ์ บัตรขนาดเท่าบัตรประชาชน (8.5 × 5.4 ซม.) หน้าละ 8 ใบ เว้นช่องห่างระหว่างบัตร 1.2 ซม. ตัดง่าย</p>
+            <p id="qr-print-tip" class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2"><strong>แนะนำ:</strong> จะพิมพ์บัตร ให้ใช้ไฟล์ PDF จากปุ่มนี้ (หรือปุ่ม “พิมพ์บัตรทั้งหมด”) แล้วเปิดไฟล์สั่งพิมพ์ ตอนสั่งพิมพ์ให้เลือกขนาด <strong>100% / ขนาดจริง</strong> บัตรจะไม่ถูกตัดครึ่งไม่ว่าใช้เบราว์เซอร์ไหน ถ้าสั่งพิมพ์จากหน้าเว็บตรง ๆ บน Firefox บัตรอาจถูกตัดครึ่งข้ามหน้า ให้ใช้ PDF หรือ Chrome / Edge แทน</p>
           </div>
           <div class="flex flex-col sm:flex-row gap-2">
             <label for="qr-pdf-target" class="sr-only">เลือกพนักงานที่จะทำ PDF</label>
@@ -2046,8 +2047,8 @@ function renderFaq() {
         return doc;
       }
 
-      async function downloadQrPdf(value) {
-        const btn = document.getElementById('btn-qr-pdf');
+      async function downloadQrPdf(value, btnEl) {
+        const btn = btnEl || document.getElementById('btn-qr-pdf');
         const pick = pickStaffForPdf(value);
         if (!pick.list.length) { showToast('ไม่พบรายชื่อพนักงานที่เลือก'); return; }
         if (typeof qrcode === 'undefined') { showToast('โหลดตัวสร้าง QR ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'); return; }
@@ -2082,9 +2083,10 @@ function renderFaq() {
         window.print();
       });
 
-      document.getElementById('btn-print-all-badges').addEventListener('click', () => {
-        document.body.classList.add('print-badges-only');
-        window.print();
+      // ปุ่ม "พิมพ์บัตรทั้งหมด" สร้าง PDF ทุกคนแทนการสั่งพิมพ์หน้าเว็บ (แก้ 15 ธ.ค. 2569)
+      // Firefox ตัดบัตรครึ่งใบข้ามหน้าเวลาพิมพ์จากหน้าเว็บ ส่วนไฟล์ PDF วางบัตรตายตัว พิมพ์ได้ทุกเบราว์เซอร์
+      document.getElementById('btn-print-all-badges').addEventListener('click', (e) => {
+        downloadQrPdf('all', e.currentTarget);
       });
 
       window.addEventListener('afterprint', () => {
