@@ -586,6 +586,30 @@ input[type="range"].slider:focus-visible {
     padding: 0 !important;
   }
   body.print-badges-only .manual-badge-card img { image-rendering: pixelated; }
+
+  /* ===== บัตรไม่ถูกตัดครึ่งข้ามหน้า (แก้ 15 ธ.ค. 2569) =====
+     Firefox ไม่สนใจ break-inside:avoid ของช่องใน grid บัตรจึงถูกตัดครึ่งตอนขึ้นหน้าใหม่
+     เปลี่ยนเป็นวางบัตรเรียงแบบ inline-flex (ทุกเบราว์เซอร์ไม่ตัดกล่องแบบนี้ ย้ายทั้งใบไปหน้าใหม่แทน)
+     และเว้นช่องห่างระหว่างบัตร 8 มม. */
+  #manual-badges-grid,
+  body.print-badges-only #manual-badges-grid {
+    display: block !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    gap: 0 !important;
+  }
+  #manual-badges-grid > .manual-badge-card {
+    display: inline-flex !important;
+    flex-direction: column !important;
+    vertical-align: top;
+    box-sizing: border-box !important;
+    width: calc(50% - 4.5mm) !important;
+    margin: 0 0 8mm 0 !important;
+    font-size: 16px !important;
+    line-height: 1.5 !important;
+    transform: none !important;
+  }
+  #manual-badges-grid > .manual-badge-card:nth-child(odd) { margin-right: 8mm !important; }
 }
   </style>
 </head>
