@@ -1273,6 +1273,21 @@ input[type="range"].slider:focus-visible {
             <select id="badge-dept-filter" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
           </div>
         </div>
+
+        <!-- ดาวน์โหลด QR เป็น PDF: ทุกคน / ทีละแผนก / รายคน (เพิ่ม 15 ธ.ค. 2569) -->
+        <div id="qr-pdf-box" class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-2.5">
+          <div>
+            <div class="text-sm font-bold text-emerald-900">ดาวน์โหลด QR Code พนักงานเป็นไฟล์ PDF</div>
+            <p class="text-xs text-slate-600 mt-0.5">เลือกว่าจะเอาของใคร แล้วกดปุ่มดาวน์โหลด ได้ไฟล์ PDF ขนาด A4 พร้อมพิมพ์ บัตรขนาดเท่าบัตรประชาชน (8.5 × 5.4 ซม.) หน้าละ 8 ใบ เว้นช่องห่างระหว่างบัตร 1.2 ซม. ตัดง่าย</p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <label for="qr-pdf-target" class="sr-only">เลือกพนักงานที่จะทำ PDF</label>
+            <select id="qr-pdf-target" class="flex-1 min-w-0 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+            <button type="button" id="btn-qr-pdf" class="shrink-0 px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-sm font-bold shadow-sm transition-colors">
+              ดาวน์โหลด PDF
+            </button>
+          </div>
+        </div>
       </div>
 
       <div id="manual-badges-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -1804,14 +1819,229 @@ function renderFaq() {
               </div>
               <div class="px-4 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between no-print">
                 <span class="text-[11px] text-slate-400">สแกนผ่านเว็บแอปสหกรณ์</span>
+                <span class="flex items-center gap-1.5">
+                <button type="button" data-pdf-emp="${escapeHtml(emp.id)}" class="badge-pdf-btn text-xs font-semibold text-emerald-800 hover:text-emerald-950 px-2.5 py-1 rounded-lg bg-white border border-slate-200">PDF</button>
                 <a href="${qrUrl}" download="QR_${escapeHtml(emp.id)}.gif" class="text-xs font-semibold text-emerald-800 hover:text-emerald-950 px-2.5 py-1 rounded-lg bg-white border border-slate-200">
                   ดาวน์โหลด QR
                 </a>
+                </span>
               </div>
             </div>
           `;
         }).join('');
       }
+
+      // ==================== ดาวน์โหลด QR เป็น PDF (เพิ่ม 15 ธ.ค. 2569) ====================
+      // วาดบัตรแต่ละใบลงภาพ (ตัวหนังสือไทยออกมาถูกต้อง) แล้ววางลง PDF A4 หน้าละ 8 ใบ (2 คอลัมน์ × 4 แถว)
+      // บัตร 85 × 54 มม. เว้นช่องห่างระหว่างบัตร 12 มม. ทั้งแนวนอนและแนวตั้ง (คุณ Jackie ขอแบบไม่ติดกัน)
+      const JSPDF_URL = 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js';
+      const PDF_CARD_W = 85, PDF_CARD_H = 54, PDF_GAP = 12, PDF_COLS = 2, PDF_ROWS = 4;
+      const PDF_PX_PER_MM = 12; // ความละเอียดภาพบัตร ประมาณ 300 dpi
+
+      function initQrPdfTarget() {
+        const sel = document.getElementById('qr-pdf-target');
+        if (!sel) return;
+        const depts = Array.from(new Set(STAFF_LIST.map((s) => s.dept)));
+        sel.innerHTML =
+          `<option value="all">พนักงานทุกคน (${STAFF_LIST.length} คน)</option>` +
+          '<optgroup label="ทีละแผนก">' +
+          depts.map((d) => {
+            const n = STAFF_LIST.filter((s) => s.dept === d).length;
+            return `<option value="dept:${escapeHtml(d)}">${escapeHtml(d)} (${n} คน)</option>`;
+          }).join('') +
+          '</optgroup><optgroup label="เฉพาะคน">' +
+          STAFF_LIST.map((s) => `<option value="emp:${escapeHtml(s.id)}">${escapeHtml(s.id)} ${escapeHtml(s.name)}</option>`).join('') +
+          '</optgroup>';
+      }
+
+      function pickStaffForPdf(value) {
+        if (!value || value === 'all') return { list: STAFF_LIST.slice(), label: 'ทุกคน' };
+        if (value.indexOf('dept:') === 0) {
+          const d = value.slice(5);
+          return { list: STAFF_LIST.filter((s) => s.dept === d), label: d };
+        }
+        if (value.indexOf('emp:') === 0) {
+          const id = value.slice(4);
+          return { list: STAFF_LIST.filter((s) => s.id === id), label: id };
+        }
+        return { list: [], label: '' };
+      }
+
+      let jspdfLoading = null;
+      function loadJsPdf() {
+        if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+        if (jspdfLoading) return jspdfLoading;
+        jspdfLoading = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = JSPDF_URL;
+          s.onload = () => (window.jspdf && window.jspdf.jsPDF ? resolve(window.jspdf.jsPDF) : reject(new Error('jspdf')));
+          s.onerror = () => { jspdfLoading = null; reject(new Error('jspdf')); };
+          document.head.appendChild(s);
+        });
+        return jspdfLoading;
+      }
+
+      function roundRectPath(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.arcTo(x + w, y, x + w, y + r, r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+        ctx.lineTo(x + r, y + h);
+        ctx.arcTo(x, y + h, x, y + h - r, r);
+        ctx.lineTo(x, y + r);
+        ctx.arcTo(x, y, x + r, y, r);
+        ctx.closePath();
+      }
+
+      // ย่อขนาดตัวหนังสือจนกว่าจะพอดีความกว้าง
+      function fitFont(ctx, text, weight, sizePx, family, maxW) {
+        let size = sizePx;
+        ctx.font = `${weight} ${size}px ${family}`;
+        while (size > 12 && ctx.measureText(text).width > maxW) {
+          size -= 2;
+          ctx.font = `${weight} ${size}px ${family}`;
+        }
+        return size;
+      }
+
+      function drawBadgeCanvas(emp) {
+        const k = PDF_PX_PER_MM;
+        const W = PDF_CARD_W * k, H = PDF_CARD_H * k;
+        const c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        const ctx = c.getContext('2d');
+        const THAI = "'Sarabun', 'Prompt', sans-serif";
+        const LATIN = "'Inter', 'Sarabun', sans-serif";
+        const r = 3 * k, headH = 13 * k, pad = 4 * k;
+
+        // พื้นบัตร + กรอบ
+        roundRectPath(ctx, 2, 2, W - 4, H - 4, r);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        // แถบหัวบัตรสีเขียว
+        ctx.save();
+        roundRectPath(ctx, 2, 2, W - 4, H - 4, r);
+        ctx.clip();
+        ctx.fillStyle = '#064e3b';
+        ctx.fillRect(0, 0, W, headH);
+        ctx.restore();
+        roundRectPath(ctx, 2, 2, W - 4, H - 4, r);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.stroke();
+
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fcd34d';
+        fitFont(ctx, 'สหกรณ์การเกษตรปฏิรูปที่ดินชุมพลบุรี จำกัด', 700, 40, THAI, W - pad * 2);
+        ctx.fillText('สหกรณ์การเกษตรปฏิรูปที่ดินชุมพลบุรี จำกัด', pad, headH * 0.36);
+        ctx.fillStyle = '#d1fae5';
+        fitFont(ctx, 'บัตรประจำตัวพนักงานสำหรับสแกนลงเวลา', 500, 30, THAI, W - pad * 2);
+        ctx.fillText('บัตรประจำตัวพนักงานสำหรับสแกนลงเวลา', pad, headH * 0.74);
+
+        // QR Code วาดเป็นช่อง ๆ ให้คมชัด (มีขอบขาวรอบ QR ให้กล้องอ่านง่าย)
+        const qr = qrcode(0, 'M');
+        qr.addData(emp.id);
+        qr.make();
+        const n = qr.getModuleCount();
+        const qrBox = 34 * k;
+        const quiet = 2;
+        const cell = Math.floor(qrBox / (n + quiet * 2));
+        const qrSize = cell * (n + quiet * 2);
+        const qx = pad - cell, qy = headH + Math.round((H - headH - qrSize) / 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(qx, qy, qrSize, qrSize);
+        ctx.fillStyle = '#000000';
+        for (let row = 0; row < n; row++) {
+          for (let col = 0; col < n; col++) {
+            if (qr.isDark(row, col)) ctx.fillRect(qx + (col + quiet) * cell, qy + (row + quiet) * cell, cell, cell);
+          }
+        }
+
+        // ข้อความด้านขวา: รหัส ชื่อ แผนก
+        const tx = qx + qrSize + 2 * k;
+        const tw = W - tx - pad;
+        const midY = headH + (H - headH) / 2;
+        ctx.font = `800 38px ${LATIN}`;
+        const idW = ctx.measureText(emp.id).width + 2.4 * k;
+        const idH = 6.4 * k, idY = midY - 13 * k;
+        roundRectPath(ctx, tx, idY, idW, idH, 1.2 * k);
+        ctx.fillStyle = '#ecfdf5';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#a7f3d0';
+        ctx.stroke();
+        ctx.fillStyle = '#065f46';
+        ctx.fillText(emp.id, tx + 1.2 * k, idY + idH / 2 + 1);
+
+        ctx.fillStyle = '#0f172a';
+        fitFont(ctx, emp.name, 700, 50, THAI, tw);
+        ctx.fillText(emp.name, tx, midY + 1.5 * k);
+        ctx.fillStyle = '#475569';
+        fitFont(ctx, emp.dept, 500, 36, THAI, tw);
+        ctx.fillText(emp.dept, tx, midY + 9 * k);
+        return c;
+      }
+
+      async function waitFontsForPdf() {
+        try {
+          if (!document.fonts) return;
+          await Promise.all([
+            document.fonts.load("700 40px 'Sarabun'", 'ก'),
+            document.fonts.load("500 30px 'Sarabun'", 'ก'),
+            document.fonts.load("800 38px 'Inter'", 'S')
+          ]);
+        } catch (e) { /* ใช้ฟอนต์เครื่องแทน */ }
+      }
+
+      async function buildQrPdf(list) {
+        const JsPDF = await loadJsPdf();
+        await waitFontsForPdf();
+        const doc = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+        const pageW = 210, pageH = 297;
+        const gridW = PDF_COLS * PDF_CARD_W + (PDF_COLS - 1) * PDF_GAP;
+        const gridH = PDF_ROWS * PDF_CARD_H + (PDF_ROWS - 1) * PDF_GAP;
+        const left = (pageW - gridW) / 2, top = (pageH - gridH) / 2;
+        const perPage = PDF_COLS * PDF_ROWS;
+        list.forEach((emp, i) => {
+          if (i > 0 && i % perPage === 0) doc.addPage();
+          const slot = i % perPage;
+          const x = left + (slot % PDF_COLS) * (PDF_CARD_W + PDF_GAP);
+          const y = top + Math.floor(slot / PDF_COLS) * (PDF_CARD_H + PDF_GAP);
+          const png = drawBadgeCanvas(emp).toDataURL('image/png');
+          doc.addImage(png, 'PNG', x, y, PDF_CARD_W, PDF_CARD_H, 'badge-' + i, 'FAST');
+        });
+        return doc;
+      }
+
+      async function downloadQrPdf(value) {
+        const btn = document.getElementById('btn-qr-pdf');
+        const pick = pickStaffForPdf(value);
+        if (!pick.list.length) { showToast('ไม่พบรายชื่อพนักงานที่เลือก'); return; }
+        if (typeof qrcode === 'undefined') { showToast('โหลดตัวสร้าง QR ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'); return; }
+        const oldText = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = 'กำลังสร้าง PDF...'; }
+        showToast(`กำลังสร้าง PDF ${pick.list.length} ใบ รอสักครู่...`);
+        try {
+          const doc = await buildQrPdf(pick.list);
+          const safe = pick.label.replace(/[\\/:*?"<>|\s]+/g, '_');
+          doc.save(`QR_พนักงาน_${safe}.pdf`);
+          showToast(`ดาวน์โหลด PDF แล้ว (${pick.list.length} ใบ)`);
+        } catch (e) {
+          showToast('สร้าง PDF ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = oldText; }
+        }
+      }
+
+      document.getElementById('btn-qr-pdf').addEventListener('click', () => {
+        downloadQrPdf(document.getElementById('qr-pdf-target').value);
+      });
+      document.getElementById('manual-badges-grid').addEventListener('click', (e) => {
+        const b = e.target.closest('.badge-pdf-btn');
+        if (b) downloadQrPdf('emp:' + b.dataset.pdfEmp);
+      });
 
       document.getElementById('badge-search-input').addEventListener('input', renderManualBadges);
       document.getElementById('badge-dept-filter').addEventListener('change', renderManualBadges);
@@ -2020,6 +2250,7 @@ function initExtras() {
       renderPhoneSim(1);
       animateKpiBars();
       initBadgeDeptFilter();
+      initQrPdfTarget();
       renderManualBadges();
       renderFaq();
       initExtras();
