@@ -40,6 +40,16 @@
       position: relative;
       overflow: hidden;
     }
+    /* ภาพหมู่พนักงานจางๆ ในส่วนหัว (เปลี่ยนรูปได้ที่ images/header-team.jpg) */
+    .hero-photo {
+      position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background: url('images/header-team.jpg') center 38% / cover no-repeat;
+      opacity: .16; mix-blend-mode: luminosity; filter: saturate(.6) blur(1px);
+      -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.35) 0%, #000 45%, #000 80%, rgba(0,0,0,.5) 100%);
+              mask-image: linear-gradient(90deg, rgba(0,0,0,.35) 0%, #000 45%, #000 80%, rgba(0,0,0,.5) 100%);
+    }
+    @media print { .hero-photo { display: none !important; } }
+
     @keyframes floatOrb {
       0%, 100% { transform: translate(0, 0) scale(1); }
       50% { transform: translate(22px, -16px) scale(1.09); }
@@ -622,6 +632,7 @@ input[type="range"].slider:focus-visible {
 
   <!-- ส่วนหัว -->
   <header class="hero-bg text-white shadow-xl">
+    <div class="hero-photo" aria-hidden="true"></div>
     <div class="orb-1"></div>
     <div class="orb-2"></div>
     <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
