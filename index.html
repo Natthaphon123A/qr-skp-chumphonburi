@@ -105,6 +105,17 @@
     header.hero-gradient { animation: heroShift 22s ease-in-out infinite, dropIn .6s var(--ease-out) both; }
     @keyframes dropIn { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 
+    /* ภาพหมู่พนักงานจางๆ ในส่วนหัว (เปลี่ยนรูปได้ที่ images/header-team.jpg) */
+    .hero-photo {
+      position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background: url('images/header-team.jpg') center 38% / cover no-repeat;
+      opacity: .16; mix-blend-mode: luminosity; filter: saturate(.6) blur(1px);
+      -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.35) 0%, #000 45%, #000 80%, rgba(0,0,0,.5) 100%);
+              mask-image: linear-gradient(90deg, rgba(0,0,0,.35) 0%, #000 45%, #000 80%, rgba(0,0,0,.5) 100%);
+    }
+    @media print { .hero-photo { display: none !important; } }
+    .hero-gradient > .hero-photo { position: absolute; z-index: 0; }
+
     /* นาฬิกา: จุดเรืองแสงเบาๆ */
     #live-clock { text-shadow: 0 0 18px rgba(252,211,77,.35); }
 
@@ -224,6 +235,7 @@
 
   <!-- Modern Gradient Header -->
   <header class="hero-gradient text-white shadow-lg no-print">
+    <div class="hero-photo" aria-hidden="true"></div>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div class="flex items-center gap-3.5">
