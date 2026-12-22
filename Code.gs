@@ -34,6 +34,13 @@ const ANN_MAX_TITLE = 80;
 const ANN_MAX_MSG = 600;
 const ANN_MAX_SHOW = 5;               // พนักงานเห็นพร้อมกันไม่เกินกี่ประกาศ
 
+// เช็กเวลางานผ่าน LINE Bot (พนักงานเห็นเฉพาะของตัวเอง)
+//   LINE_KEY ใน Script properties = รหัสลับที่ LINE Bot ใช้เรียกระบบนี้  สร้างด้วยฟังก์ชัน createLineKey
+//   ยังไม่มี LINE_KEY = ปิดใช้งาน (ปุ่ม "เชื่อม LINE" ในแอปจะไม่ขึ้น)
+const SHEET_LINE = 'ผูก LINE';
+const LINE_HEADERS = ['วันเวลาที่ผูก', 'รหัสพนักงาน', 'ชื่อ-สกุล', 'บัญชี LINE (เข้ารหัสแล้ว)'];
+const LINE_CODE_SEC = 10 * 60;        // รหัสผูก LINE ใช้ได้ 10 นาที
+
 const DEFAULTS = {
   COOP_LAT: '15.349312',
   COOP_LNG: '103.412188',
@@ -116,6 +123,9 @@ const HANDLERS = {
   me: handleMe,
   scan: handleScan,
   outing: handleOuting,
+  line_code: handleLineCode,
+  line_unlink: handleLineUnlink,
+  line_bot: handleLineBot,
   admin_verify: (d) => { requireAdmin(d); return { ok: true }; },
   admin_change_pin: handleAdminChangePin,
   admin_data: handleAdminData,
@@ -159,7 +169,8 @@ function getConfig() {
     outingEnd: c.OUTING_END,
     minCheckoutGapMins: MIN_CHECKOUT_GAP_MINS,
     minOutingReturnMins: MIN_OUTING_RETURN_MINS,
-    pdpaVersion: PDPA_VERSION
+    pdpaVersion: PDPA_VERSION,
+    lineEnabled: Boolean(props.getProperty('LINE_KEY'))
   };
 }
 function publicConfig() { return getConfig(); }
@@ -439,7 +450,7 @@ function handleMe(d) {
   const outings = readOutings().filter((o) => o.empId === emp.id && o.date >= since);
   const pdpaOk = hasConsent(emp, d.deviceId) || recordConsent(emp, d);
   fillModelIfEmpty(emp, d);
-  return { ok: true, pdpaOk, profile: publicEmp(emp), today, logs, outings, holidays: loadHolidays(), announcements: activeAnnouncements(today), config: publicConfig(), serverTime: nowTimeStr() };
+  return { ok: true, pdpaOk, profile: publicEmp(emp), today, logs, outings, holidays: loadHolidays(), announcements: activeAnnouncements(today), lineLinked: lineLinks().some((l) => l.empId === emp.id), config: publicConfig(), serverTime: nowTimeStr() };
 }
 
 // =====================================================================
@@ -786,6 +797,7 @@ function handleAdminResetDevice(d) {
     // ล้างเครื่อง, รหัสผ่าน, token  พนักงานจะตั้งรหัสผ่านใหม่ตอน login ครั้งถัดไป
     writeCells(sh, emp.row, EMP.DEVICE, ['', '', '', '', '', '']);
     clearFails('login:' + emp.id);
+    removeLineLinks((l) => l.empId === emp.id);   // ต้องผูก LINE ใหม่ด้วย กันคนอื่นที่เคยเข้าบัญชีนี้ยังดูข้อมูลได้
     PropertiesService.getScriptProperties().deleteProperty('DEVMOVE_' + emp.id);
     PropertiesService.getScriptProperties().deleteProperty('DEVPREV_' + emp.id);
     audit('ผู้ดูแล', 'รีเซ็ตเครื่อง/รหัสผ่าน', emp.id);
@@ -826,6 +838,7 @@ function handleAdminDeleteEmployee(d) {
     const emp = findEmp(rows, d.empId);
     if (!emp) fail('ไม่พบรหัสพนักงาน');
     sh.deleteRow(emp.row);  // ประวัติลงเวลาเดิมยังอยู่ในชีตประวัติ
+    removeLineLinks((l) => l.empId === emp.id);
     audit('ผู้ดูแล', 'ลบพนักงาน', emp.id + ' ' + emp.name);
     return { ok: true };
   });
@@ -965,6 +978,166 @@ function handleAdminDeleteAnnouncement(d) {
     audit('ผู้ดูแล', 'ลบประกาศ', a.id + ' ' + a.title);
     return { ok: true, announcements: readAnnouncements(sh) };
   });
+}
+
+// =====================================================================
+//  เช็กเวลางานผ่าน LINE Bot
+//  1) พนักงานกด "เชื่อม LINE" ในแอป ได้รหัส 6 หลัก (ใช้ได้ 10 นาที ครั้งเดียว)
+//  2) พิมพ์ "ผูก 123456" ในแชทส่วนตัวกับบอต ระบบจำว่าบัญชี LINE นี้คือพนักงานคนไหน
+//  3) พิมพ์ "เวลางาน" หรือ "เวลาเดือนนี้" บอตถามระบบนี้ แล้วได้ข้อความตอบเฉพาะของคนนั้น
+//  ข้อความตอบทั้งหมดเขียนที่นี่ ฝั่งบอตแค่ส่งต่อ (แก้คำที่นี่ที่เดียว ไม่ต้องแก้บอต)
+// =====================================================================
+
+// รันเองครั้งเดียวจากหน้า Apps Script: สร้างรหัสลับ LINE_KEY แล้วแสดงใน Execution log ให้คัดลอกไปใส่ฝั่งบอต
+// ถ้ารหัสรั่ว: ลบ LINE_KEY ใน Script properties แล้วรันใหม่ จากนั้นเปลี่ยน SCAN_KEY ฝั่งบอตให้ตรงกัน
+function createLineKey() {
+  const props = PropertiesService.getScriptProperties();
+  let key = props.getProperty('LINE_KEY');
+  if (!key) {
+    key = newSecret();
+    props.setProperty('LINE_KEY', key);
+  }
+  Logger.log('คัดลอกรหัสนี้ไปใส่ SCAN_KEY ใน Script properties ของ LINE Bot: ' + key);
+}
+
+function lineLinks() {
+  const sh = ss().getSheetByName(SHEET_LINE);
+  if (!sh) return [];
+  return readRows(sh, LINE_HEADERS.length).map((r, i) => ({ row: i + 2, empId: normId(r[1]), userHash: String(r[3] || '').trim() }))
+    .filter((l) => l.empId && l.userHash);
+}
+
+// เรียกภายใน withLock เท่านั้น  ลบจากแถวล่างขึ้นบน เลขแถวจึงไม่เลื่อน
+function removeLineLinks(match) {
+  const hit = lineLinks().filter(match).sort((a, b) => b.row - a.row);
+  const sh = ss().getSheetByName(SHEET_LINE);
+  hit.forEach((l) => sh.deleteRow(l.row));
+  return hit.length;
+}
+
+// แอป: ขอรหัสผูก LINE (ต้องเข้าสู่ระบบแล้ว)
+function handleLineCode(d) {
+  const emp = requireEmployee(d);
+  if (!PropertiesService.getScriptProperties().getProperty('LINE_KEY')) fail('ยังไม่ได้เปิดใช้การเชื่อม LINE กรุณาแจ้งผู้ดูแล');
+  const c = CacheService.getScriptCache();
+  return withLock(() => {
+    const old = c.get('linecodeof:' + emp.id);
+    if (old) c.remove('linecode:' + old);   // ขอใหม่ = รหัสเดิมใช้ไม่ได้
+    let code = '';
+    do {
+      code = ('00000' + (parseInt(sha256Hex(newSecret()).slice(0, 12), 16) % 1000000)).slice(-6);
+    } while (c.get('linecode:' + code));
+    c.put('linecode:' + code, emp.id, LINE_CODE_SEC);
+    c.put('linecodeof:' + emp.id, code, LINE_CODE_SEC);
+    return { ok: true, code, minutes: LINE_CODE_SEC / 60 };
+  });
+}
+
+// แอป: เลิกผูก LINE
+function handleLineUnlink(d) {
+  const emp = requireEmployee(d);
+  return withLock(() => {
+    if (removeLineLinks((l) => l.empId === emp.id)) audit(emp.id, 'เลิกผูก LINE', 'จากแอป');
+    return { ok: true, message: 'เลิกเชื่อม LINE แล้ว' };
+  });
+}
+
+// LINE Bot: ส่งข้อความของพนักงานมา ได้ข้อความตอบกลับไป
+//   d = { key, userId, sourceType, text }  →  { ok, reply }
+function handleLineBot(d) {
+  const saved = String(PropertiesService.getScriptProperties().getProperty('LINE_KEY') || '');
+  if (!saved || String(d.key || '') !== saved) fail('ระบบเช็กเวลางานยังตั้งค่าไม่ครบ กรุณาแจ้งผู้ดูแล');
+  const userId = String(d.userId || '');
+  if (!/^U[0-9a-f]{32}$/.test(userId)) fail('ไม่พบบัญชี LINE กรุณาเพิ่มบอตเป็นเพื่อนก่อน');
+  if (d.sourceType !== 'user') return { ok: true, reply: 'ข้อมูลเวลางานเป็นเรื่องส่วนตัว กรุณาทักบอตในแชทส่วนตัวครับ' };
+
+  const userHash = sha256Hex('line:' + userId);
+  const text = String(d.text || '').replace(/\s+/g, ' ').trim();
+  const link = text.match(/^ผูก ?(\d{6})$/);
+  if (link) return { ok: true, reply: linkLine(userHash, link[1]) };
+
+  const mine = lineLinks().filter((l) => l.userHash === userHash)[0];
+  const emp = mine ? findEmp(loadEmployees().rows, mine.empId) : null;
+  if (!emp) {
+    return { ok: true, reply: 'ยังไม่ได้เชื่อม LINE กับแอปลงเวลาครับ ทำครั้งเดียว:\n1. เปิดแอปลงเวลาบนมือถือที่ใช้สแกน\n2. กดปุ่ม “เชื่อม LINE” แล้วกดขอรหัส\n3. กลับมาพิมพ์ที่นี่ว่า ผูก ตามด้วยรหัส 6 หลัก\nเช่น ผูก 123456' };
+  }
+  if (/^ยกเลิกผูก$/.test(text)) {
+    withLock(() => { if (removeLineLinks((l) => l.userHash === userHash)) audit(emp.id, 'เลิกผูก LINE', 'จาก LINE'); });
+    return { ok: true, reply: 'เลิกเชื่อม LINE กับแอปลงเวลาแล้วครับ' };
+  }
+  return { ok: true, reply: /เดือนนี้/.test(text) ? lineMonthText(emp) : lineTodayText(emp) };
+}
+
+function linkLine(userHash, code) {
+  const lockKey = 'line:' + userHash.slice(0, 32);
+  try { checkLockout(lockKey); } catch (e) { return e.message; }
+  const c = CacheService.getScriptCache();
+  return withLock(() => {
+    const empId = c.get('linecode:' + code);
+    const emp = empId ? findEmp(loadEmployees().rows, empId) : null;
+    if (!emp) {
+      recordFail(lockKey);
+      return 'รหัสไม่ถูกต้องหรือหมดอายุแล้ว (ใช้ได้ 10 นาที) กรุณากดขอรหัสใหม่ในแอปลงเวลาครับ';
+    }
+    c.remove('linecode:' + code);
+    c.remove('linecodeof:' + emp.id);
+    clearFails(lockKey);
+    // 1 คน ต่อ 1 บัญชี LINE  ผูกใหม่ = แทนของเดิม
+    removeLineLinks((l) => l.empId === emp.id || l.userHash === userHash);
+    appendRowText(sheetWithHeaders(SHEET_LINE, LINE_HEADERS), [Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'), emp.id, emp.name, userHash]);
+    audit(emp.id, 'ผูก LINE', '');
+    return 'เชื่อมเรียบร้อยครับ คุณ' + emp.name + ' (' + emp.id + ')\nพิมพ์ “เวลางาน” ดูวันนี้ หรือ “เวลาเดือนนี้” ดูทั้งเดือน\nถ้าไม่ใช่ชื่อของท่าน พิมพ์ “ยกเลิกผูก”';
+  });
+}
+
+const TH_DAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+function thDate(dateStr, withYear) {
+  const p = dateStr.split('-').map(Number);
+  const dow = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+  return TH_DAYS[dow] + ' ' + p[2] + ' ' + TH_MONTHS[p[1] - 1] + (withYear ? ' ' + (p[0] + 543) : '');
+}
+
+function lineTodayText(emp) {
+  const today = todayStr();
+  const log = findLog(readLogRows(), today, emp.id);
+  const lines = ['🕗 เวลางานวันนี้ ' + thDate(today, true), 'คุณ' + emp.name, ''];
+  if (!log) lines.push(isDayOff(today, loadHolidays()) ? 'วันนี้เป็นวันหยุด และยังไม่มีการลงเวลา' : 'ยังไม่ได้ลงเวลาเข้า');
+  else {
+    lines.push('เข้า: ' + (log.checkIn ? log.checkIn + ' น.' + (log.statusIn ? ' (' + log.statusIn + ')' : '') : 'ไม่มีเวลาเข้า' + (log.statusIn ? ' (' + log.statusIn + ')' : '')));
+    lines.push('ออก: ' + (log.checkOut ? log.checkOut + ' น.' + (log.statusOut ? ' (' + log.statusOut + ')' : '') : 'ยังไม่ได้ลงเวลาออก'));
+  }
+  readOutRows().filter((o) => o.empId === emp.id && o.date === today).forEach((o) => {
+    lines.push('ออกนอกสำนักงาน: ' + o.outTime + ' ถึง ' + (o.returnTime ? o.returnTime + ' น.' : 'ยังไม่ได้แจ้งกลับ'));
+  });
+  lines.push('', 'ข้อมูล ณ ' + nowTimeStr() + ' น.  พิมพ์ “เวลาเดือนนี้” ดูทั้งเดือน');
+  return lines.join('\n');
+}
+
+function lineMonthText(emp) {
+  const today = todayStr();
+  const month = today.slice(0, 7);
+  const p = month.split('-').map(Number);
+  const logs = readLogRows().filter((l) => l.empId === emp.id && l.date.slice(0, 7) === month && l.date <= today)
+    .sort((a, b) => (a.date < b.date ? -1 : 1));
+  const lines = ['📅 เวลางานเดือน ' + TH_MONTHS[p[1] - 1] + ' ' + (p[0] + 543), 'คุณ' + emp.name, ''];
+  if (!logs.length) return lines.concat('ยังไม่มีการลงเวลาในเดือนนี้').join('\n');
+  const isLate = (l) => /เข้าสาย/.test(l.statusIn);
+  const isEarly = (l) => /ออกก่อน/.test(l.statusOut);
+  const count = (f) => logs.filter(f).length;
+  lines.push('ลงเวลาแล้ว ' + logs.length + ' วัน');
+  lines.push('เข้าสาย ' + count(isLate) + ' ครั้ง  ออกก่อนเวลา ' + count(isEarly) + ' ครั้ง');
+  const noOut = count((l) => !l.checkOut && l.date < today);
+  const pending = count((l) => l.review === REVIEW.PENDING);
+  if (noOut) lines.push('ไม่มีเวลาออก ' + noOut + ' วัน');
+  if (pending) lines.push('รอผู้ดูแลตรวจ ' + pending + ' วัน');
+  lines.push('');
+  logs.forEach((l) => {
+    const tag = [isLate(l) ? 'สาย' : '', isEarly(l) ? 'ออกก่อน' : '', l.review === REVIEW.PENDING ? 'รอตรวจ' : ''].filter(Boolean).join(', ');
+    lines.push(thDate(l.date) + '  ' + (l.checkIn || '--:--') + ' ถึง ' + (l.checkOut || '--:--') + (tag ? '  ' + tag : ''));
+  });
+  lines.push('', 'ถ้าเวลาไม่ถูกต้อง กรุณาแจ้งผู้ดูแล');
+  return lines.join('\n');
 }
 
 // =====================================================================
