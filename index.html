@@ -4127,7 +4127,7 @@
         const lineEl = (id) => document.getElementById(id);
         const renderLineModal = () => {
           lineEl('line-state').textContent = lineLinked
-            ? 'เชื่อม LINE แล้ว พิมพ์ “เวลางาน” หรือ “เวลาเดือนนี้” ในแชทกับบอตได้เลย ถ้าเปลี่ยนบัญชี LINE ให้ขอรหัสใหม่'
+            ? 'เชื่อม LINE แล้ว เปิดแชทบอต กดปุ่ม “เวลางานวันนี้” หรือ “เวลาเดือนนี้” ในเมนูด้านล่างได้เลย ถ้าเปลี่ยนบัญชี LINE ให้ขอรหัสใหม่'
             : 'กดขอรหัส แล้วนำไปพิมพ์ในแชทส่วนตัวกับ LINE Bot ของสหกรณ์ ทำครั้งเดียว';
           lineEl('line-unlink').classList.toggle('hidden', !lineLinked);
           lineEl('line-get').textContent = lineLinked ? 'ขอรหัสใหม่' : 'ขอรหัส';
