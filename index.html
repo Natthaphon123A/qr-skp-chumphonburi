@@ -892,7 +892,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm p-5 h-fit">
           <h2 id="ann-form-title" class="text-base font-bold text-slate-900 mb-1">เขียนประกาศใหม่</h2>
-          <p class="text-xs text-slate-500 mb-4">พนักงานจะเห็นป้ายเด้งขึ้น 1 ครั้งเมื่อเปิดแอป และเห็นแถบประกาศด้านบนจนกว่าจะหมดเวลา</p>
+          <p class="text-xs text-slate-500 mb-4">พนักงานจะเห็นป้ายเด้งขึ้น 1 ครั้งเมื่อเปิดแอป (ถ้ากำลังสแกนอยู่ จะเด้งหลังลงเวลาเสร็จ) และเห็นแถบประกาศด้านบนจนกว่าจะหมดเวลา</p>
           <div id="ann-old-server" class="hidden mb-4 text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-2.5">ยังใช้เมนูนี้ไม่ได้ เพราะ Apps Script ยังเป็นรุ่นเก่า ให้วาง Code.gs ตัวใหม่แล้ว Deploy เป็นเวอร์ชันใหม่ก่อน</div>
           <form id="ann-form" class="space-y-3.5">
             <input type="hidden" id="ann-id" value="" />
@@ -2206,13 +2206,16 @@
       }
 
       // เปิดกล้องสแกน QR: ลองกล้องหลังก่อน ถ้าเครื่องไม่มีกล้องหลังจึงใช้กล้องหน้า (ไม่ลองซ้ำเมื่อถูกปฏิเสธสิทธิ์)
+      let qrCameraStarting = false;   // แตะเปิดกล้องแล้ว แต่ภาพยังไม่ขึ้น (รอขออนุญาต/กล้องกำลังเริ่ม)
       function startQrScanner(scanner, config, onScan) {
+        qrCameraStarting = true;
         return scanner.start({ facingMode: 'environment' }, config, onScan, () => {})
           .catch((err) => {
             const name = String((err && err.name) || err || '');
             if (/NotAllowed|Permission|Secure/i.test(name)) throw err;
             return scanner.start({ facingMode: 'user' }, config, onScan, () => {});
-          });
+          })
+          .finally(() => { qrCameraStarting = false; });
       }
 
       // ==================== GPS GEOFENCING ====================
@@ -4501,7 +4504,9 @@
 
       // ==================== INIT ====================
       // ให้ส่วนทัวร์แนะนำการใช้งาน (ท้ายไฟล์) รู้ว่าเข้าสู่ระบบแล้วหรือยัง และเปิดบนคอมหรือไม่
-      window.skpApp = { isDesktop: IS_DESKTOP, loggedIn: () => Boolean(session), submitting: () => isSubmittingAttendance };
+      window.skpApp = { isDesktop: IS_DESKTOP, loggedIn: () => Boolean(session), submitting: () => isSubmittingAttendance,
+        // กำลังสแกนอยู่ ตั้งแต่แตะเปิดกล้องจนส่งข้อมูลเสร็จ (ป้ายประกาศใช้เช็กเพื่อไม่เด้งคั่น)
+        scanning: () => qrCameraStarting || cameraRunning || outingCameraRunning || gpsWaitingForScan || Boolean(pendingScanContext) || isSubmittingAttendance };
       loadState();
       loadPdpa();
       bindPdpa();
@@ -5096,7 +5101,8 @@
   <!-- ==================== ป้ายประกาศจากผู้ดูแล ====================
        - ผู้ดูแลเขียนที่เมนู "ประกาศ" ข้อมูลเก็บในชีต "ประกาศ"
        - พนักงานเห็น 2 แบบ: ป้ายแขวนเด้งลงมา 1 ครั้งต่อประกาศ + แถบสีด้านบน (แตะเพื่ออ่านซ้ำ)
-       - รอให้กล่องอื่นปิดก่อน และไม่ขึ้นทับตอนกล้องเปิดหรือกำลังส่งเวลา
+       - เด้งเมื่อเปิดแอปและข้อมูลจากระบบกลางมาถึง ขึ้นทับแถบ "ติดตั้งแอป" ได้ แต่รอกล่องสำคัญอื่นปิดก่อน
+       - ไม่เด้งคั่นการสแกน: ถ้ากดสแกนไปก่อน จะรอจนลงเวลาเสร็จแล้วค่อยเด้ง
        - แก้สีหรือไอคอนของแต่ละประเภท: แก้ใน LEVELS ด้านล่าง
   -->
   <style>
@@ -5127,7 +5133,7 @@
     @keyframes annPulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.7); } 100% { box-shadow: 0 0 0 14px rgba(255,255,255,0); } }
 
     /* ป้ายแขวนกลางจอ */
-    #ann-board { position: fixed; inset: 0; z-index: 8400; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 16px;
+    #ann-board { position: fixed; inset: 0; z-index: 9100; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 16px;
       background: rgba(2,20,16,.72); font-family: inherit; animation: annFade .25s ease both; }
     #ann-board .hang { position: relative; width: min(400px, 100%); transform-origin: 50% -60vh; animation: annDrop .9s cubic-bezier(.3,1.35,.5,1) both, annSwing 2.6s ease-in-out .8s 1 both; }
     #ann-board .rope { position: absolute; bottom: calc(100% - 6px); width: 5px; height: 100vh; border-radius: 3px;
@@ -5172,6 +5178,7 @@
       };
       var SEEN_KEY = 'skp_ann_seen';      // จำไว้ในมือถือว่าเคยเห็นประกาศไหนแล้ว
       var ROTATE_MS = 6000;               // มีหลายประกาศ: แถบด้านบนสลับทุกกี่มิลลิวินาที
+      var QUIET_MS = 4000, quietUntil = 0; // หลังสแกนเสร็จ เว้นกี่มิลลิวินาทีก่อนป้ายเด้ง
       var list = [], barIdx = 0, barSig = '', rotTimer = 0, waitTimer = 0;
       var board = null, queue = [], pos = 0, isPreview = false, lastFocus = null;
       var seenMem = [];                   // สำรอง กรณีเครื่องไม่ให้เก็บข้อมูล
@@ -5221,10 +5228,13 @@
 
       // ---------- ป้ายแขวน ----------
       function visible(e) { return e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; }
+      // ห้ามเด้งคั่นการสแกน: รอจนสแกนเสร็จ แล้วเว้นอีก QUIET_MS ให้อ่านผลการลงเวลาก่อน
+      // แถบ "ติดตั้งแอป" (#pwa-sheet) ไม่นับเป็นกล่องที่ต้องรอ ป้ายขึ้นทับได้ ปิดป้ายแล้วแถบยังอยู่
       function busy() {
         var a = window.skpApp;
-        if (a && a.submitting && a.submitting()) return true;
-        var els = document.querySelectorAll('body > .fixed.inset-0, #pwa-sheet, #retry-bar, #inapp-browser-overlay, #other-browser-overlay, #btn-stop-camera, #btn-outing-stop-cam, .result-burst, [aria-modal="true"]');
+        if (a && a.scanning && a.scanning()) { quietUntil = Date.now() + QUIET_MS; return true; }
+        if (Date.now() < quietUntil) return true;
+        var els = document.querySelectorAll('body > .fixed.inset-0, #retry-bar, #inapp-browser-overlay, #other-browser-overlay, #btn-stop-camera, #btn-outing-stop-cam, .result-burst, [aria-modal="true"]');
         for (var i = 0; i < els.length; i++) if (visible(els[i])) return true;
         return false;
       }
