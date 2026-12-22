@@ -81,7 +81,7 @@ function testScanLink() {
 // ---------------------------------------------------------------------
 const SCAN_MENU_IMAGE = 'https://natthaphon123a.github.io/qr-skp-chumphonburi/linebot/menu.jpg';
 const SCAN_MENU_ROW = 843;   // ความสูงแถวปุ่มแอปสแกน = ความสูงเมนูเดิม
-const SCAN_MENU_OLD_TEXTS = ['สรุป', 'เวร', 'ค้าง', 'หนี้', 'งาน', 'ประกัน'];   // ปุ่มเดิมตามรูป menu.jpg
+const SCAN_MENU_OLD_TEXTS = ['สรุป', 'เวร', 'เวรวันนี้', 'ค้าง', 'หนี้', 'ธุรการ'];   // ปุ่มเดิม เรียงตามรูป menu.jpg
 
 function lineMenuApi(method, path, body, blob) {
   const props = PropertiesService.getScriptProperties();
@@ -108,7 +108,7 @@ function setupScanMenu() {
   const old = oldId ? lineMenuApi('get', 'richmenu/' + oldId) : null;
   if (!old) return stop('ไม่พบเมนูเดิมของบอต กรุณาส่งข้อความนี้ให้ผู้ดูแล');
   const texts = old.areas.map(function (a) { return a.action.text || a.action.type; });
-  if (old.size.width !== 2500 || old.size.height !== 843 || texts.slice().sort().join() !== SCAN_MENU_OLD_TEXTS.slice().sort().join()) {
+  if (old.size.width !== 2500 || old.size.height !== 843 || texts.join() !== SCAN_MENU_OLD_TEXTS.join()) {
     return stop('ปุ่มเดิมไม่ตรงกับรูปที่เตรียมไว้ (' + old.size.width + 'x' + old.size.height + ': ' + texts.join(', ') + ')');
   }
 
