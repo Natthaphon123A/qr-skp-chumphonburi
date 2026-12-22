@@ -25,6 +25,15 @@ const PDPA_HEADERS = ['วันเวลาที่บันทึก', 'ร�
 // รูปเข้ารหัส: ไฟล์ใน Drive เป็นตัวอักษรอ่านไม่ออก ต้องเปิดผ่านแอป (ผู้ดูแล + PIN) เท่านั้น
 const PHOTO_ENC_MAGIC = 'SKPENC1';
 
+// ป้ายประกาศจากผู้ดูแล (พนักงานเห็นในแอปหลังเข้าสู่ระบบ)
+const SHEET_ANN = 'ประกาศ';
+const ANN = { ID: 1, TITLE: 2, MSG: 3, LEVEL: 4, START: 5, END: 6, ON: 7, REV: 8, UPDATED: 9, WIDTH: 9 };
+const ANN_HEADERS = ['รหัสประกาศ', 'หัวข้อ', 'ข้อความ', 'ประเภท', 'เริ่มแสดง', 'แสดงถึง (ว่าง = ไม่กำหนด)', 'เปิดใช้', 'ฉบับที่', 'แก้ไขล่าสุด'];
+const ANN_LEVELS = { urgent: 'ด่วน', important: 'สำคัญ', info: 'ทั่วไป', party: 'ข่าวดี' };   // เรียงตามลำดับที่แสดงก่อน
+const ANN_MAX_TITLE = 80;
+const ANN_MAX_MSG = 600;
+const ANN_MAX_SHOW = 5;               // พนักงานเห็นพร้อมกันไม่เกินกี่ประกาศ
+
 const DEFAULTS = {
   COOP_LAT: '15.349312',
   COOP_LNG: '103.412188',
@@ -117,7 +126,10 @@ const HANDLERS = {
   admin_save_employee: handleAdminSaveEmployee,
   admin_delete_employee: handleAdminDeleteEmployee,
   admin_delete_log: handleAdminDeleteLog,
-  admin_set_config: handleAdminSetConfig
+  admin_set_config: handleAdminSetConfig,
+  admin_save_announcement: handleAdminSaveAnnouncement,
+  admin_toggle_announcement: handleAdminToggleAnnouncement,
+  admin_delete_announcement: handleAdminDeleteAnnouncement
 };
 
 // =====================================================================
@@ -427,7 +439,7 @@ function handleMe(d) {
   const outings = readOutings().filter((o) => o.empId === emp.id && o.date >= since);
   const pdpaOk = hasConsent(emp, d.deviceId) || recordConsent(emp, d);
   fillModelIfEmpty(emp, d);
-  return { ok: true, pdpaOk, profile: publicEmp(emp), today, logs, outings, holidays: loadHolidays(), config: publicConfig(), serverTime: nowTimeStr() };
+  return { ok: true, pdpaOk, profile: publicEmp(emp), today, logs, outings, holidays: loadHolidays(), announcements: activeAnnouncements(today), config: publicConfig(), serverTime: nowTimeStr() };
 }
 
 // =====================================================================
@@ -657,6 +669,7 @@ function handleAdminData(d) {
     logs: readLogs().filter((l) => l.date >= since),
     outings: readOutings().filter((o) => o.date >= since),
     holidays: loadHolidays(),
+    announcements: readAnnouncements(),
     config: publicConfig()
   };
 }
@@ -850,6 +863,108 @@ function handleAdminSetConfig(d) {
   props.setProperties(set);
   audit('ผู้ดูแล', 'แก้ตั้งค่าระบบ', JSON.stringify(set));
   return { ok: true, config: publicConfig() };
+}
+
+// =====================================================================
+//  ป้ายประกาศ (ชีต "ประกาศ") ผู้ดูแลเขียนจากหน้าเว็บ เมนู "ประกาศ"
+// =====================================================================
+function readAnnouncements(sh) {
+  // ถ้าประกาศมีปัญหา ต้องไม่ทำให้พนักงานลงเวลาไม่ได้ จึงคืนรายการว่างแทน
+  try {
+    const s = sh || ss().getSheetByName(SHEET_ANN);
+    if (!s) return [];
+    return readRows(s, ANN.WIDTH).map((r, i) => {
+      const label = String(r[ANN.LEVEL - 1] || '').trim();
+      return {
+        row: i + 2,
+        id: String(r[ANN.ID - 1] || '').trim(),
+        title: String(r[ANN.TITLE - 1] || '').trim(),
+        message: String(r[ANN.MSG - 1] || '').trim(),
+        level: Object.keys(ANN_LEVELS).filter((k) => ANN_LEVELS[k] === label)[0] || 'info',
+        start: fmtDate(r[ANN.START - 1]),
+        end: fmtDate(r[ANN.END - 1]),
+        on: String(r[ANN.ON - 1] || '').trim() !== 'ปิด',
+        rev: Number(r[ANN.REV - 1]) || 1,
+        updatedAt: String(r[ANN.UPDATED - 1] || '').trim()
+      };
+    }).filter((a) => a.id && a.title);
+  } catch (e) {
+    if (sh) throw e;
+    console.warn('readAnnouncements: ' + e);
+    return [];
+  }
+}
+
+// เฉพาะที่พนักงานควรเห็นวันนี้ ด่วนขึ้นก่อน แล้วเรียงใหม่ไปเก่า
+function activeAnnouncements(today) {
+  const order = Object.keys(ANN_LEVELS);
+  return readAnnouncements()
+    .filter((a) => a.on && (!a.start || a.start <= today) && (!a.end || a.end >= today))
+    .sort((a, b) => (order.indexOf(a.level) - order.indexOf(b.level)) || (a.id < b.id ? 1 : -1))
+    .slice(0, ANN_MAX_SHOW)
+    .map((a) => ({ id: a.id, title: a.title, message: a.message, level: a.level, start: a.start, end: a.end, on: true, rev: a.rev }));
+}
+
+// ข้อความที่ขึ้นต้นด้วย = หรือ + เติมช่องว่างนำหน้า กัน Google Sheets มองเป็นสูตร (ตอนอ่านตัดช่องว่างออกเอง)
+function annText(v, max) {
+  const t = String(v || '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, max);
+  return /^[=+]/.test(t) ? ' ' + t : t;
+}
+
+function handleAdminSaveAnnouncement(d) {
+  requireAdmin(d);
+  const title = annText(String(d.title || '').replace(/\s+/g, ' '), ANN_MAX_TITLE);
+  const message = annText(d.message, ANN_MAX_MSG);
+  const level = Object.keys(ANN_LEVELS).indexOf(String(d.level)) >= 0 ? ANN_LEVELS[d.level] : '';
+  const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v + 'T00:00:00Z').getTime());
+  const start = String(d.start || '').trim() || todayStr();
+  const end = String(d.end || '').trim();
+  if (!title) fail('กรุณากรอกหัวข้อประกาศ');
+  if (!level) fail('กรุณาเลือกประเภทประกาศ');
+  if (!isDate(start) || (end && !isDate(end))) fail('วันที่ไม่ถูกต้อง');
+  if (end && end < start) fail('วันสุดท้ายที่แสดงต้องไม่อยู่ก่อนวันเริ่มแสดง');
+  return withLock(() => {
+    const sh = sheetWithHeaders(SHEET_ANN, ANN_HEADERS);
+    const now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
+    const id = String(d.id || '').trim();
+    if (id) {
+      const old = readAnnouncements(sh).filter((a) => a.id === id)[0];
+      if (!old) fail('ไม่พบประกาศนี้ อาจถูกลบไปแล้ว กรุณากดซิงก์ข้อมูล');
+      // เปลี่ยนเนื้อหา = ฉบับใหม่ ป้ายจะเด้งให้พนักงานเห็นอีกครั้ง  แก้แค่วันที่จะไม่เด้งซ้ำ
+      const changed = old.title !== title.trim() || old.message !== message.trim() || ANN_LEVELS[old.level] !== level;
+      writeRow(sh, old.row, [id, title, message, level, start, end, old.on ? 'เปิด' : 'ปิด', old.rev + (changed ? 1 : 0), now]);
+      audit('ผู้ดูแล', 'แก้ประกาศ', id + ' ' + title);
+    } else {
+      const newId = 'A' + Utilities.formatDate(new Date(), TZ, 'yyyyMMddHHmmss') + '-' + Utilities.getUuid().slice(0, 4);
+      appendRowText(sh, [newId, title, message, level, start, end, 'เปิด', 1, now]);
+      audit('ผู้ดูแล', 'เพิ่มประกาศ', newId + ' ' + title);
+    }
+    return { ok: true, announcements: readAnnouncements(sh) };
+  });
+}
+
+function handleAdminToggleAnnouncement(d) {
+  requireAdmin(d);
+  return withLock(() => {
+    const sh = sheetWithHeaders(SHEET_ANN, ANN_HEADERS);
+    const a = readAnnouncements(sh).filter((x) => x.id === String(d.id || ''))[0];
+    if (!a) fail('ไม่พบประกาศนี้ อาจถูกลบไปแล้ว กรุณากดซิงก์ข้อมูล');
+    writeCells(sh, a.row, ANN.ON, [d.on ? 'เปิด' : 'ปิด']);
+    audit('ผู้ดูแล', d.on ? 'เปิดประกาศ' : 'ปิดประกาศ', a.id + ' ' + a.title);
+    return { ok: true, announcements: readAnnouncements(sh) };
+  });
+}
+
+function handleAdminDeleteAnnouncement(d) {
+  requireAdmin(d);
+  return withLock(() => {
+    const sh = sheetWithHeaders(SHEET_ANN, ANN_HEADERS);
+    const a = readAnnouncements(sh).filter((x) => x.id === String(d.id || ''))[0];
+    if (!a) fail('ไม่พบประกาศนี้ อาจถูกลบไปแล้ว กรุณากดซิงก์ข้อมูล');
+    sh.deleteRow(a.row);
+    audit('ผู้ดูแล', 'ลบประกาศ', a.id + ' ' + a.title);
+    return { ok: true, announcements: readAnnouncements(sh) };
+  });
 }
 
 // =====================================================================
