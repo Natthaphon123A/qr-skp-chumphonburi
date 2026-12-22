@@ -1065,7 +1065,7 @@ function handleLineBot(d) {
     withLock(() => { if (removeLineLinks((l) => l.userHash === userHash)) audit(emp.id, 'เลิกผูก LINE', 'จาก LINE'); });
     return { ok: true, reply: 'เลิกเชื่อม LINE กับแอปลงเวลาแล้วครับ' };
   }
-  return { ok: true, reply: /เดือนนี้/.test(text) ? lineMonthText(emp) : lineTodayText(emp) };
+  return { ok: true, reply: /เดือนนี้/.test(text) ? lineOverviewText(emp) : lineTodayText(emp) };
 }
 
 function linkLine(userHash, code) {
@@ -1086,7 +1086,7 @@ function linkLine(userHash, code) {
     removeLineLinks((l) => l.empId === emp.id || l.userHash === userHash);
     appendRowText(sheetWithHeaders(SHEET_LINE, LINE_HEADERS), [Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'), emp.id, emp.name, userHash]);
     audit(emp.id, 'ผูก LINE', '');
-    return 'เชื่อมเรียบร้อยครับ คุณ' + emp.name + ' (' + emp.id + ')\nพิมพ์ “เวลางาน” ดูวันนี้ หรือ “เวลาเดือนนี้” ดูทั้งเดือน\nถ้าไม่ใช่ชื่อของท่าน พิมพ์ “ยกเลิกผูก”';
+    return 'เชื่อมเรียบร้อยครับ คุณ' + emp.name + ' (' + emp.id + ')\nพิมพ์ “เวลางาน” ดูวันนี้ หรือ “เวลาเดือนนี้” ดูภาพรวมทุกเดือน\nถ้าไม่ใช่ชื่อของท่าน พิมพ์ “ยกเลิกผูก”';
   });
 }
 
@@ -1110,34 +1110,77 @@ function lineTodayText(emp) {
   readOutRows().filter((o) => o.empId === emp.id && o.date === today).forEach((o) => {
     lines.push('ออกนอกสำนักงาน: ' + o.outTime + ' ถึง ' + (o.returnTime ? o.returnTime + ' น.' : 'ยังไม่ได้แจ้งกลับ'));
   });
-  lines.push('', 'ข้อมูล ณ ' + nowTimeStr() + ' น.  พิมพ์ “เวลาเดือนนี้” ดูทั้งเดือน');
+  lines.push('', 'ข้อมูล ณ ' + nowTimeStr() + ' น.  พิมพ์ “เวลาเดือนนี้” ดูภาพรวมทุกเดือน');
   return lines.join('\n');
 }
 
-function lineMonthText(emp) {
+// ภาพรวมของพนักงานคนเดียว ทุกเดือนที่มีข้อมูล เดือนล่าสุดขึ้นก่อน (ไม่มีรูป พิกัด หรือเหตุผลที่ออกนอกสำนักงาน)
+// LINE รับข้อความละไม่เกิน 5,000 ตัวอักษร: แสดงรายวันเท่าที่พอ เดือนที่เก่ากว่านั้นเหลือยอดรวมเดือนละ 1 บรรทัด
+const LINE_TEXT_MAX = 4500;
+const LINE_MONTHS_MAX = 24;
+function lineOverviewText(emp) {
   const today = todayStr();
-  const month = today.slice(0, 7);
-  const p = month.split('-').map(Number);
-  const logs = readLogRows().filter((l) => l.empId === emp.id && l.date.slice(0, 7) === month && l.date <= today)
-    .sort((a, b) => (a.date < b.date ? -1 : 1));
-  const lines = ['📅 เวลางานเดือน ' + TH_MONTHS[p[1] - 1] + ' ' + (p[0] + 543), 'คุณ' + emp.name, ''];
-  if (!logs.length) return lines.concat('ยังไม่มีการลงเวลาในเดือนนี้').join('\n');
+  const mine = (r) => r.empId === emp.id && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date <= today;
+  const months = {};
+  const month = (m) => months[m] || (months[m] = { logs: [], outs: [] });
+  month(today.slice(0, 7));
+  readLogRows().filter(mine).forEach((l) => month(l.date.slice(0, 7)).logs.push(l));
+  readOutRows().filter(mine).forEach((o) => month(o.date.slice(0, 7)).outs.push(o));
+
+  const all = Object.keys(months).sort().reverse();
+  const shown = all.slice(0, LINE_MONTHS_MAX).map((m) => lineMonthParts(m, months[m], today));
+  const lines = ['📅 ภาพรวมเวลางาน', 'คุณ' + emp.name];
+  const end = ['', 'ถ้าเวลาไม่ถูกต้อง กรุณาแจ้งผู้ดูแล'];
+  if (all.length > LINE_MONTHS_MAX) end.unshift('', 'ข้อมูลที่เก่ากว่านี้ กรุณาสอบถามผู้ดูแล');
+  const size = (arr) => arr.join('\n').length + 1;
+  const briefHead = ['', 'เดือนก่อนหน้า (ยอดรวม)'];
+
+  let i = 0;
+  for (; i < shown.length; i++) {
+    const rest = shown.slice(i + 1).map((x) => x.brief);
+    const room = LINE_TEXT_MAX - size(lines) - size(end) - size(briefHead) - size(rest);
+    const block = [shown[i].full, shown[i].noOuts].filter((x) => size(x) <= room)[0];
+    if (!block) break;
+    block.forEach((x) => lines.push(x));
+  }
+  if (i < shown.length) lines.push(...briefHead, ...shown.slice(i).map((x) => x.brief));
+  return lines.concat(end).join('\n');
+}
+
+// เดือนเดียว 3 แบบ: full รายวันพร้อมการออกนอกสำนักงาน, noOuts รายวันอย่างเดียว, brief บรรทัดเดียว
+function lineMonthParts(m, data, today) {
+  const p = m.split('-').map(Number);
+  const name = TH_MONTHS[p[1] - 1] + ' ' + (p[0] + 543);
+  const logs = data.logs;
   const isLate = (l) => /เข้าสาย/.test(l.statusIn);
   const isEarly = (l) => /ออกก่อน/.test(l.statusOut);
   const count = (f) => logs.filter(f).length;
-  lines.push('ลงเวลาแล้ว ' + logs.length + ' วัน');
-  lines.push('เข้าสาย ' + count(isLate) + ' ครั้ง  ออกก่อนเวลา ' + count(isEarly) + ' ครั้ง');
+  const late = count(isLate), early = count(isEarly), outs = data.outs.length;
   const noOut = count((l) => !l.checkOut && l.date < today);
   const pending = count((l) => l.review === REVIEW.PENDING);
-  if (noOut) lines.push('ไม่มีเวลาออก ' + noOut + ' วัน');
-  if (pending) lines.push('รอผู้ดูแลตรวจ ' + pending + ' วัน');
-  lines.push('');
-  logs.forEach((l) => {
-    const tag = [isLate(l) ? 'สาย' : '', isEarly(l) ? 'ออกก่อน' : '', l.review === REVIEW.PENDING ? 'รอตรวจ' : ''].filter(Boolean).join(', ');
-    lines.push(thDate(l.date) + '  ' + (l.checkIn || '--:--') + ' ถึง ' + (l.checkOut || '--:--') + (tag ? '  ' + tag : ''));
-  });
-  lines.push('', 'ถ้าเวลาไม่ถูกต้อง กรุณาแจ้งผู้ดูแล');
-  return lines.join('\n');
+
+  const head = ['', '━ ' + name + ' ━'];
+  if (!logs.length && !outs) return { full: head.concat('ยังไม่มีการลงเวลา'), noOuts: head.concat('ยังไม่มีการลงเวลา'), brief: name + ': ไม่มีการลงเวลา' };
+  head.push('ลงเวลาแล้ว ' + logs.length + ' วัน', 'เข้าสาย ' + late + ' ครั้ง  ออกก่อนเวลา ' + early + ' ครั้ง');
+  if (outs) head.push('ออกนอกสำนักงาน ' + outs + ' ครั้ง');
+  if (noOut) head.push('ไม่มีเวลาออก ' + noOut + ' วัน');
+  if (pending) head.push('รอผู้ดูแลตรวจ ' + pending + ' วัน');
+
+  const days = (withOuts) => {
+    const rows = logs.map((l) => {
+      const tag = [isLate(l) ? 'สาย' : '', isEarly(l) ? 'ออกก่อน' : '', l.review === REVIEW.PENDING ? 'รอตรวจ' : ''].filter(Boolean).join(', ');
+      return { key: l.date, text: thDate(l.date) + '  ' + (l.checkIn || '--:--') + ' ถึง ' + (l.checkOut || '--:--') + (tag ? '  ' + tag : '') };
+    });
+    if (withOuts) data.outs.forEach((o) => {
+      const hasLog = logs.some((l) => l.date === o.date);
+      const back = o.returnTime || (o.date < today ? 'ไม่ได้แจ้งกลับ' : 'ยังไม่ได้แจ้งกลับ');
+      rows.push({ key: o.date + ' ' + o.outTime, text: (hasLog ? '   ↳ ' : thDate(o.date) + '  ') + 'ออกนอก ' + o.outTime + ' ถึง ' + back });
+    });
+    return rows.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)).map((r) => r.text);
+  };
+  const brief = [name + ': ' + logs.length + ' วัน', late ? 'สาย ' + late : '', early ? 'ออกก่อน ' + early : '', noOut ? 'ไม่มีเวลาออก ' + noOut : '',
+    outs ? 'ออกนอก ' + outs : '', pending ? 'รอตรวจ ' + pending : ''].filter(Boolean).join('  ');
+  return { full: head.concat('', days(true)), noOuts: head.concat('', days(false)), brief };
 }
 
 // =====================================================================
