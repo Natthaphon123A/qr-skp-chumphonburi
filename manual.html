@@ -716,6 +716,7 @@ input[type="range"].slider:focus-visible {
           <a href="#sec-fix" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">④ กล้อง / GPS ไม่ทำงาน</a>
           <a href="#sec-outing" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">⑤ ออกนอกสำนักงาน</a>
           <a href="#sec-kpi" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">⑥ เวลาทำงาน & KPI</a>
+          <a href="#sec-line" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">⑦ เช็กเวลาใน LINE</a>
         </div>
       </nav>
 
@@ -1138,6 +1139,58 @@ input[type="range"].slider:focus-visible {
         </div>
       </div>
 
+      <!-- ⑦ เช็กเวลางานใน LINE -->
+      <div id="sec-line" class="reveal scroll-mt-6 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
+        <div>
+          <span class="text-xs font-bold text-emerald-700 tracking-wider">⑦ ดูเวลางานของตัวเอง</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">เช็กเวลางานใน LINE</h2>
+          <p class="text-sm text-slate-600 mt-1">เชื่อม LINE ครั้งเดียว ต่อไปกดปุ่มในแชทดูเวลาเข้า–ออกของตัวเองได้ตลอด การเชื่อมไม่มีวันหมดอายุ</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
+            <div class="font-bold text-slate-900 mb-2">เชื่อมครั้งแรก (ทำครั้งเดียว)</div>
+            <ol class="list-decimal pl-5 space-y-1.5 text-sm text-slate-700">
+              <li>เพิ่มเพื่อน LINE Bot ของสหกรณ์ (ถ้ายังไม่มี ให้ขอจากผู้ดูแล)</li>
+              <li>เปิดแอปลงเวลาที่เข้าสู่ระบบแล้ว กด <strong>เชื่อม LINE</strong> ในกล่องบัญชีผู้ใช้</li>
+              <li>กด <strong>ขอรหัส</strong> แล้วกด <strong>คัดลอก</strong> จะได้ข้อความ เช่น <strong>ผูก 123456</strong></li>
+              <li>วางข้อความนั้นในแชทส่วนตัวกับบอตแล้วกดส่ง ภายใน <strong>10 นาที</strong></li>
+              <li>บอตตอบ “เชื่อมเรียบร้อย” พร้อมชื่อของท่าน ถ้าไม่ใช่ชื่อท่าน ให้พิมพ์ <strong>ยกเลิกผูก</strong></li>
+            </ol>
+            <p class="text-xs text-slate-500 mt-3">รหัสหมดเวลา ให้กดขอรหัสใหม่ได้เลย ห้ามส่งรหัสให้ผู้อื่น ถ้าใส่รหัสผิด 5 ครั้ง ให้รอ 15 นาทีแล้วลองใหม่</p>
+          </div>
+          <div class="rounded-2xl border border-sky-200 bg-sky-50/60 p-5">
+            <div class="font-bold text-slate-900 mb-2">ใช้ทุกวัน: กดปุ่มในเมนูด้านล่างแชท</div>
+            <ul class="list-disc pl-5 space-y-1.5 text-sm text-slate-700">
+              <li><strong>เวลางานวันนี้</strong> ดูเวลาเข้า เวลาออก และการออกนอกสำนักงานของวันนี้</li>
+              <li><strong>เวลาเดือนนี้</strong> ดูภาพรวมเดือนนี้ เดือนก่อน ๆ และการออกนอกสำนักงาน</li>
+              <li>พิมพ์ถามก็ได้ เช่น “วันนี้เข้างานกี่โมง”</li>
+              <li>LINE บนคอมพิวเตอร์ไม่มีปุ่มเมนู ให้พิมพ์ <strong>เวลางาน</strong> แทน</li>
+            </ul>
+            <p class="text-xs text-slate-500 mt-3">เห็นเฉพาะข้อมูลของตัวเอง ไม่มีรูปถ่ายหรือพิกัด และบอตไม่ตอบเวลางานในกลุ่ม</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <div class="font-bold text-emerald-800">บอตตอบแบบนี้ แปลว่าอะไร</div>
+            <ul class="text-slate-600 list-disc pl-5 space-y-0.5">
+              <li><strong>“ยังไม่ได้เชื่อม LINE...”</strong> ให้ทำตามขั้นตอนเชื่อมครั้งแรก</li>
+              <li><strong>“ยังไม่ได้ลงเวลาเข้า”</strong> เชื่อมแล้ว แต่วันนี้ยังไม่ได้สแกนเข้างาน</li>
+              <li><strong>“ยังไม่มีการลงเวลา”</strong> เชื่อมแล้ว แต่เดือนนี้ยังไม่เคยสแกน สแกนแล้วข้อมูลจะขึ้นเอง ไม่ต้องเชื่อมใหม่</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <div class="font-bold text-emerald-800">ต้องเชื่อมใหม่เมื่อไหร่</div>
+            <ul class="text-slate-600 list-disc pl-5 space-y-0.5">
+              <li>กด <strong>เลิกเชื่อม</strong> ในแอป หรือพิมพ์ <strong>ยกเลิกผูก</strong> ในบอต</li>
+              <li>ผู้ดูแลกด <strong>รีเซ็ตเครื่อง/รหัสผ่าน</strong> ให้ท่าน</li>
+              <li>เปลี่ยนไปใช้บัญชี LINE อื่น</li>
+              <li>นำบัญชี LINE นี้ไปเชื่อมกับพนักงานคนอื่น (1 บัญชี LINE ใช้ได้กับ 1 คน)</li>
+            </ul>
+          </div>
+        </div>
+        <p class="text-sm text-slate-600">ไม่เห็นปุ่ม <strong>เชื่อม LINE</strong> ในแอป: ให้เข้าสู่ระบบก่อน ถ้ายังไม่เห็น แปลว่าผู้ดูแลยังไม่ได้เปิดใช้ ถ้าเวลาที่แสดงไม่ถูกต้อง ให้แจ้งผู้ดูแล</p>
+      </div>
+
       <!-- กติกาที่ควรรู้ -->
       <div class="reveal bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-4">
         <h2 class="text-lg font-bold text-slate-900">กติกาเล็กๆ ที่ควรรู้</h2>
@@ -1265,7 +1318,8 @@ input[type="range"].slider:focus-visible {
               <li>ถ้าอัปเดตนั้นแก้ <strong>Code.gs</strong>: คัดลอก Code.gs ใหม่ไปวางแทนของเดิมใน Apps Script › กดบันทึก › <strong>Deploy › Manage deployments</strong> › แก้ deployment เดิม (รูปดินสอ) › Version เลือก <strong>New version</strong> › Deploy ห้ามสร้าง deployment ใหม่ เพราะลิงก์จะเปลี่ยน</li>
               <li>หน้าเว็บ (index.html, manual.html) อัปเดตบน GitHub แล้วรอ 1–2 นาที มือถือจะโหลดรุ่นใหม่เองตอนเปิดครั้งถัดไป</li>
               <li>ถ้าอัปเดตแก้แค่หน้าเว็บ ไม่ต้อง Deploy Apps Script</li>
-              <li>ห้ามแตะ Script properties ชื่อ <span class="font-num">PHOTO_KEY</span> และ <span class="font-num">ADMIN_PIN</span> ระหว่างอัปเดต</li>
+              <li>ห้ามแตะ Script properties ชื่อ <span class="font-num">PHOTO_KEY</span>, <span class="font-num">ADMIN_PIN</span> และ <span class="font-num">LINE_KEY</span> ระหว่างอัปเดต</li>
+              <li>โค้ดของ LINE Bot อยู่คนละโปรเจกต์กับแอปลงเวลา ถ้าอัปเดตนั้นแก้ <strong>linebot/ScanLink.gs</strong> ให้วางในโปรเจกต์ของบอต แล้ว Deploy แบบ New version ที่นั่นด้วย</li>
             </ul>
           </div>
 
@@ -1275,9 +1329,9 @@ input[type="range"].slider:focus-visible {
             <ul class="text-xs sm:text-sm text-slate-600 space-y-1 list-disc list-inside leading-relaxed">
               <li>เข้าโหมดผู้ดูแล › เมนู <strong>ประกาศ</strong> › เลือกประเภท กรอกหัวข้อ รายละเอียด และวันที่แสดง › กด <strong>ดูตัวอย่าง</strong> เพื่อดูป้ายจริง › กด <strong>ลงประกาศ</strong></li>
               <li>มี 4 ประเภท: 📢 ทั่วไป (เขียว) ⭐ สำคัญ (ทอง) 🚨 ด่วน (แดง มีแสงกระพริบ) 🎉 ข่าวดี (มีกระดาษสีโปรย)</li>
-              <li>พนักงานเห็น <strong>ป้ายแขวนเด้งลงมา 1 ครั้ง</strong> เมื่อเปิดแอป (ถ้ากดสแกนไปก่อน ป้ายจะรอจนลงเวลาเสร็จ) และเห็น <strong>แถบประกาศด้านบน</strong> จนถึงวันสุดท้ายที่ตั้งไว้ ถ้าเว้นวันสุดท้ายว่าง จะแสดงจนกว่าจะกดปิด</li>
+              <li>พนักงานเห็น <strong>ป้ายแขวนเด้งลงมา 1 ครั้ง</strong> หลังเปิดแอปสักครู่ (ต้องเข้าสู่ระบบแล้ว ถ้ากดสแกนไปก่อน ป้ายจะรอจนลงเวลาเสร็จ) และเห็น <strong>แถบประกาศด้านบน</strong> จนถึงวันสุดท้ายที่ตั้งไว้ ถ้าเว้นวันสุดท้ายว่าง จะแสดงจนกว่าจะกดปิด</li>
               <li>แก้หัวข้อ รายละเอียด หรือประเภท ป้ายจะเด้งให้ทุกคนเห็นอีกครั้ง แก้แค่วันที่จะไม่เด้งซ้ำ</li>
-              <li>แสดงพร้อมกันได้ไม่เกิน 5 ประกาศ เรียงด่วนขึ้นก่อน</li>
+              <li>หัวข้อยาวได้ 80 ตัวอักษร รายละเอียด 600 ตัวอักษร แสดงพร้อมกันได้ไม่เกิน 5 ประกาศ เรียงด่วนขึ้นก่อน ที่เกิน 5 จะยังไม่แสดงจนกว่าจะมีประกาศอื่นหมดเวลาหรือถูกปิด</li>
               <li><strong>ปิดประกาศ</strong> = ซ่อนไว้ เปิดใหม่ได้ ส่วน <strong>ลบ</strong> = เรียกคืนไม่ได้</li>
             </ul>
             <p class="text-xs text-slate-500 leading-relaxed">ข้อจำกัด: ไม่ใช่การแจ้งเตือนแบบ LINE พนักงานต้องเปิดแอปก่อนจึงจะเห็น เรื่องเร่งด่วนมากให้แจ้งทาง LINE ด้วย</p>
@@ -1293,8 +1347,22 @@ input[type="range"].slider:focus-visible {
               <li>แต่ละคนเห็นเฉพาะของตัวเอง บอตไม่ตอบเวลางานในกลุ่ม</li>
               <li>กด <strong>รีเซ็ตเครื่อง/รหัสผ่าน</strong> หรือลบพนักงาน การเชื่อม LINE ของคนนั้นจะถูกยกเลิกด้วย ต้องเชื่อมใหม่</li>
               <li>แอปกับบอตใช้รหัสลับเดียวกัน อยู่ใน Script properties: ฝั่งแอปชื่อ <span class="font-num">LINE_KEY</span> ฝั่งบอตชื่อ <span class="font-num">SCAN_KEY</span> ห้ามส่งให้ผู้อื่นหรือใส่ใน GitHub</li>
-              <li>ถ้ารหัสลับรั่ว: ลบ <span class="font-num">LINE_KEY</span> › รันฟังก์ชัน <span class="font-num">createLineKey</span> › คัดลอกรหัสใหม่จาก Execution log ไปใส่ <span class="font-num">SCAN_KEY</span></li>
+              <li>ถ้ารหัสลับรั่ว: ลบ <span class="font-num">LINE_KEY</span> › รันฟังก์ชัน <span class="font-num">createLineKey</span> › คัดลอกรหัสใหม่จาก Execution log ไปใส่ <span class="font-num">SCAN_KEY</span> พนักงานที่เชื่อมไว้แล้วไม่ต้องเชื่อมใหม่</li>
               <li>ถ้าต้องการปิดใช้งาน ให้ลบ <span class="font-num">LINE_KEY</span> ปุ่มในแอปจะหายไปเอง การสแกนไม่ได้รับผลกระทบ</li>
+              <li><strong>ปุ่มเวลางานหายจากเมนูบอต:</strong> มักเกิดหลังกดเมนู “3) ติดตั้งปุ่มเมนูในแชทส่วนตัว (Rich Menu)” ในชีตของบอต เพราะเมนูเดิม 6 ปุ่มจะกลับมาแทน วิธีแก้: เปิด Apps Script ของบอต › เลือกฟังก์ชัน <span class="font-num">setupScanMenu</span> › กด Run จนขึ้นว่า “สำเร็จ” › ปิดแชทแล้วเปิดใหม่ รอไม่เกิน 1 นาที</li>
+              <li>ถ้าเปลี่ยนปุ่มเดิม 6 ปุ่มของบอต ต้องแก้รูป <span class="font-num">linebot/menu.jpg</span> และรายชื่อปุ่ม <span class="font-num">SCAN_MENU_OLD_TEXTS</span> ใน ScanLink.gs ให้ตรงกันด้วย ไม่อย่างนั้น setupScanMenu จะหยุดและไม่เปลี่ยนเมนู</li>
+              <li>ขั้นตอนติดตั้งและแก้ปัญหาทั้งหมด: <a href="https://github.com/natthaphon123a/qr-skp-chumphonburi/blob/main/linebot/INSTALL.md" target="_blank" rel="noopener" class="underline font-bold text-slate-900">linebot/INSTALL.md</a></li>
+            </ul>
+            <p class="text-xs text-slate-500 leading-relaxed">วิธีใช้ฝั่งพนักงาน อยู่ในแท็บ “1. สำหรับพนักงาน” หัวข้อ ⑦</p>
+          </div>
+
+          <div class="reveal hover-lift rounded-2xl border border-slate-200 p-5 space-y-2 md:col-span-2" style="--d:.44s">
+            <div class="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">10. ภาพส่วนหัว หิมะ และเพลง</div>
+            <h3 class="text-base font-bold text-slate-900">เปลี่ยนรูปหรือปิดธีมเทศกาล</h3>
+            <ul class="text-xs sm:text-sm text-slate-600 space-y-1 list-disc list-inside leading-relaxed">
+              <li>ภาพหมู่จาง ๆ ในส่วนหัว: อัปโหลดรูปใหม่ทับ <span class="font-num">images/header-team.jpg</span> บน GitHub ใช้ชื่อไฟล์เดิม</li>
+              <li>หิมะและเพลงเปิดเอง 1 ธ.ค. ถึง 7 ม.ค. ทุกปี ไม่ต้องทำอะไร</li>
+              <li>ปิดเพลงถาวร: แก้ <span class="font-num">MUSIC_ENABLED = true</span> เป็น <span class="font-num">false</span> ปิดทั้งธีม: แก้ <span class="font-num">XMAS_ENABLED = true</span> เป็น <span class="font-num">false</span> ต้องแก้ทั้งใน index.html และ manual.html</li>
             </ul>
           </div>
         </div>
@@ -1364,7 +1432,7 @@ input[type="range"].slider:focus-visible {
   <button type="button" id="to-top" class="no-print fixed bottom-5 right-5 z-40 w-12 h-12 rounded-full bg-emerald-700 text-white shadow-xl shadow-emerald-900/30 flex items-center justify-center text-lg font-bold" aria-label="กลับขึ้นด้านบน">↑</button>
 
   <footer class="bg-white border-t border-slate-200 py-5 text-center text-xs text-slate-500">
-    สหกรณ์การเกษตรปฏิรูปที่ดินชุมพลบุรี จำกัด • คู่มือระบบลงเวลาทำงาน • ปรับปรุงล่าสุด 15 ธ.ค. 2569
+    สหกรณ์การเกษตรปฏิรูปที่ดินชุมพลบุรี จำกัด • คู่มือระบบลงเวลาทำงาน • ปรับปรุงล่าสุด 22 ธ.ค. 2569
   </footer>
 
   <script>
@@ -1761,6 +1829,10 @@ const FAQ_ITEMS = [
   {
     q: "อยากดูเวลาเข้า-ออกงานของตัวเองใน LINE ทำยังไง?",
     a: "เปิดแอปลงเวลา กด <strong>เชื่อม LINE</strong> ในกล่องบัญชีผู้ใช้ แล้วกด <strong>ขอรหัส</strong> นำข้อความที่ได้ (เช่น <strong>ผูก 123456</strong>) ไปส่งในแชทส่วนตัวกับ LINE Bot ภายใน 10 นาที ทำครั้งเดียว ต่อไปกดปุ่ม <strong>เวลางานวันนี้</strong> หรือ <strong>เวลาเดือนนี้</strong> ในเมนูด้านล่างแชทของบอต ไม่ต้องพิมพ์ ปุ่มเวลาเดือนนี้แสดงเดือนก่อน ๆ และการออกนอกสำนักงานด้วย เห็นเฉพาะของตัวเอง (LINE บนคอมพิวเตอร์ไม่มีเมนูนี้ ให้พิมพ์ <strong>เวลางาน</strong> แทน) ห้ามส่งรหัสให้ผู้อื่น ถ้าไม่เห็นปุ่ม แปลว่าผู้ดูแลยังไม่ได้เปิดใช้",
+  },
+  {
+    q: "กดปุ่มในแชทบอตแล้วไม่เห็นเวลางาน หรือปุ่มเวลางานหายไป",
+    a: "ถ้าบอตตอบว่า <strong>ยังไม่ได้เชื่อม LINE</strong> ให้ขอรหัสในแอปแล้วส่งให้บอต 1 ครั้ง (ดูหัวข้อ ⑦ ในหน้าพนักงาน) ถ้าเคยเชื่อมแล้ว มักเป็นเพราะผู้ดูแลเพิ่งรีเซ็ตเครื่องให้ หรือเปลี่ยนบัญชี LINE ให้เชื่อมใหม่ ถ้าตอบว่า <strong>ยังไม่ได้ลงเวลาเข้า</strong> แปลว่าวันนี้ยังไม่ได้สแกน ถ้า<strong>ไม่มีปุ่มเวลางาน</strong>ในเมนู ให้ปิดแชทแล้วเปิดใหม่ ถ้ายังไม่มี ให้พิมพ์ <strong>เวลางาน</strong> แทน แล้วแจ้งผู้ดูแล",
   },
   {
     q: "ช่วงคริสต์มาส-ปีใหม่ มีเพลงดังตอนเปิดเว็บ ปิดยังไง?",
