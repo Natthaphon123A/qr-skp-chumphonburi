@@ -1207,6 +1207,7 @@ input[type="range"].slider:focus-visible {
               <li><strong>บันทึกออกนอกพื้นที่:</strong> แยกงานสหกรณ์ / ธุระส่วนตัว พร้อมเวลากลับและนาทีรวม</li>
               <li><strong>บันทึกการยินยอม PDPA:</strong> ระบบสร้างให้เอง 1 แถว ต่อ พนักงาน 1 คน + มือถือ 1 เครื่อง (วันเวลา รหัส ชื่อ 6 ตัวท้ายรหัสเครื่อง ฉบับข้อความ) ใช้เป็นหลักฐาน ห้ามลบ</li>
               <li><strong>ประกาศ:</strong> ป้ายประกาศที่ผู้ดูแลเขียนจากเมนู “ประกาศ” ในแอป ระบบสร้างให้เองตอนลงประกาศครั้งแรก ให้แก้ในแอป ไม่ต้องแก้ในชีต</li>
+              <li><strong>ผูก LINE:</strong> ใครเชื่อม LINE Bot แล้วบ้าง ระบบสร้างให้เอง ไม่ต้องแก้ในชีต</li>
               <li><strong>สรุป_KPI_โบนัส:</strong> คะแนน เกรด A–D และยอดออกนอกพื้นที่ ครบ 17 คน</li>
             </ul>
           </div>
@@ -1280,6 +1281,19 @@ input[type="range"].slider:focus-visible {
               <li><strong>ปิดประกาศ</strong> = ซ่อนไว้ เปิดใหม่ได้ ส่วน <strong>ลบ</strong> = เรียกคืนไม่ได้</li>
             </ul>
             <p class="text-xs text-slate-500 leading-relaxed">ข้อจำกัด: ไม่ใช่การแจ้งเตือนแบบ LINE พนักงานต้องเปิดแอปก่อนจึงจะเห็น เรื่องเร่งด่วนมากให้แจ้งทาง LINE ด้วย</p>
+          </div>
+
+          <div class="reveal hover-lift rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-2 md:col-span-2" style="--d:.4s">
+            <div class="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold">9. เช็กเวลางานใน LINE</div>
+            <h3 class="text-base font-bold text-slate-900">พนักงานถามเวลางานของตัวเองจาก LINE Bot ได้</h3>
+            <ul class="text-xs sm:text-sm text-slate-600 space-y-1 list-disc list-inside leading-relaxed">
+              <li>พนักงานเชื่อมครั้งเดียว: ในแอปกด <strong>เชื่อม LINE</strong> › <strong>ขอรหัส</strong> › พิมพ์ <strong>ผูก</strong> ตามด้วยรหัส 6 หลัก ในแชทส่วนตัวกับบอต</li>
+              <li>แต่ละคนเห็นเฉพาะของตัวเอง บอตไม่ตอบเวลางานในกลุ่ม</li>
+              <li>กด <strong>รีเซ็ตเครื่อง/รหัสผ่าน</strong> หรือลบพนักงาน การเชื่อม LINE ของคนนั้นจะถูกยกเลิกด้วย ต้องเชื่อมใหม่</li>
+              <li>แอปกับบอตใช้รหัสลับเดียวกัน อยู่ใน Script properties: ฝั่งแอปชื่อ <span class="font-num">LINE_KEY</span> ฝั่งบอตชื่อ <span class="font-num">SCAN_KEY</span> ห้ามส่งให้ผู้อื่นหรือใส่ใน GitHub</li>
+              <li>ถ้ารหัสลับรั่ว: ลบ <span class="font-num">LINE_KEY</span> › รันฟังก์ชัน <span class="font-num">createLineKey</span> › คัดลอกรหัสใหม่จาก Execution log ไปใส่ <span class="font-num">SCAN_KEY</span></li>
+              <li>ถ้าต้องการปิดใช้งาน ให้ลบ <span class="font-num">LINE_KEY</span> ปุ่มในแอปจะหายไปเอง การสแกนไม่ได้รับผลกระทบ</li>
+            </ul>
           </div>
         </div>
       </div>
@@ -1741,6 +1755,10 @@ const FAQ_ITEMS = [
   {
     q: "มีป้ายประกาศเด้งขึ้นมาในแอป ต้องทำอะไร?",
     a: "เป็นประกาศจากผู้ดูแล อ่านแล้วกด <strong>รับทราบ</strong> ป้ายจะไม่เด้งซ้ำบนมือถือเครื่องนี้ ถ้าอยากอ่านอีกครั้ง ให้แตะ <strong>แถบประกาศสี ๆ ด้านบน</strong> ของแอป ถ้ากำลังสแกนอยู่ ป้ายจะรอจนลงเวลาเสร็จแล้วค่อยเด้ง และไม่มีผลกับการลงเวลา",
+  },
+  {
+    q: "อยากดูเวลาเข้า-ออกงานของตัวเองใน LINE ทำยังไง?",
+    a: "เปิดแอปลงเวลา กด <strong>เชื่อม LINE</strong> ในกล่องบัญชีผู้ใช้ แล้วกด <strong>ขอรหัส</strong> นำข้อความที่ได้ (เช่น <strong>ผูก 123456</strong>) ไปส่งในแชทส่วนตัวกับ LINE Bot ภายใน 10 นาที ทำครั้งเดียว ต่อไปพิมพ์ <strong>เวลางาน</strong> ดูวันนี้ หรือ <strong>เวลาเดือนนี้</strong> ดูทั้งเดือน เห็นเฉพาะของตัวเอง ห้ามส่งรหัสให้ผู้อื่น ถ้าไม่เห็นปุ่ม แปลว่าผู้ดูแลยังไม่ได้เปิดใช้",
   },
   {
     q: "ช่วงคริสต์มาส-ปีใหม่ มีเพลงดังตอนเปิดเว็บ ปิดยังไง?",

@@ -365,6 +365,7 @@
             </div>
           </div>
           <div class="flex flex-col gap-1.5 shrink-0">
+            <button type="button" id="btn-line-link" class="hidden px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-semibold">เชื่อม LINE</button>
             <button type="button" id="btn-change-password" class="hidden px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold">เปลี่ยนรหัสผ่าน</button>
             <button type="button" id="btn-logout" class="hidden px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold">ออกจากระบบ</button>
             <button type="button" id="btn-login-open" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-semibold">เข้าสู่ระบบ</button>
@@ -1219,6 +1220,26 @@
     </div>
   </div>
 
+  <!-- เชื่อม LINE: ขอรหัส 6 หลักไปพิมพ์ในแชทกับ LINE Bot -->
+  <div id="line-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="line-title">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-3">
+      <h3 id="line-title" class="text-base font-bold text-slate-900">เช็กเวลางานใน LINE</h3>
+      <p id="line-state" class="text-sm text-slate-700 leading-relaxed"></p>
+      <div id="line-code-box" class="hidden rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-center space-y-2">
+        <div class="text-xs text-slate-700">พิมพ์ข้อความนี้ในแชทส่วนตัวกับ LINE Bot</div>
+        <div id="line-code" class="text-2xl font-bold font-num text-emerald-800"></div>
+        <button type="button" id="line-copy" class="px-4 py-2 rounded-xl bg-emerald-700 text-sm font-bold text-white">คัดลอก</button>
+        <div id="line-code-note" class="text-xs text-slate-600"></div>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed">เมื่อเชื่อมแล้ว เวลาเข้า-ออกงานของท่านจะแสดงในแชท LINE ของท่านคนเดียว คนอื่นถามแทนไม่ได้ ห้ามส่งรหัสนี้ให้ผู้อื่น</p>
+      <div class="flex flex-wrap justify-end gap-2 pt-1">
+        <button type="button" id="line-unlink" class="hidden px-4 py-2 rounded-xl border border-rose-300 text-sm font-semibold text-rose-700">เลิกเชื่อม</button>
+        <button type="button" id="line-close" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">ปิด</button>
+        <button type="button" id="line-get" class="px-4 py-2 rounded-xl bg-emerald-700 text-sm font-bold text-white">ขอรหัส</button>
+      </div>
+    </div>
+  </div>
+
   <div id="pw-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-3">
       <h3 class="text-base font-bold text-slate-900">เปลี่ยนรหัสผ่าน</h3>
@@ -1319,6 +1340,7 @@
       let sessionAdminPin = ''; // เก็บเฉพาะในหน่วยความจำชั่วคราวระหว่างล็อกอิน
       let session = null;        // { token, profile:{id,name,dept} } ของพนักงานที่ login บนเครื่องนี้
       let holidays = [];
+      let lineLinked = false;     // พนักงานคนนี้เชื่อม LINE แล้วหรือยัง
       let announcements = [];     // พนักงาน: เฉพาะที่แสดงวันนี้ / ผู้ดูแล: ทั้งหมด
       let serverSupportsAnnounce = true; // false = Apps Script ยังเป็นรุ่นที่ไม่มีเมนูประกาศ
       let pendingRetry = null;   // รายการที่ส่งไม่สำเร็จ รอกดลองส่งใหม่
@@ -2312,6 +2334,8 @@
         };
         show('btn-logout', Boolean(session));
         show('btn-change-password', Boolean(session));
+        // ปุ่มขึ้นเมื่อผู้ดูแลเปิดใช้แล้วเท่านั้น (มี LINE_KEY ใน Apps Script)
+        show('btn-line-link', Boolean(session && gpsConfig.serverConfig && gpsConfig.serverConfig.lineEnabled));
         show('btn-login-open', !session);
         if (!statusEl) return;
         if (session) {
@@ -2917,6 +2941,7 @@
           logs = r.logs || [];
           outings = r.outings || [];
           announcements = r.announcements || [];
+          lineLinked = Boolean(r.lineLinked);
           saveState();
           renderAll();
           setSyncBadge('ok', 'เชื่อมต่อระบบกลางแล้ว');
@@ -4097,6 +4122,49 @@
           const r = await api({ type: 'change_password', token: session.token, deviceId: deviceProfile.deviceId, currentPassword: cur, newPassword: n1 });
           showToast(r.message || (r.ok ? 'เปลี่ยนรหัสผ่านแล้ว' : 'เปลี่ยนรหัสผ่านไม่สำเร็จ'), r.ok ? 'success' : 'error');
           if (r.ok) pwModal.classList.add('hidden');
+        });
+        // เชื่อม LINE
+        const lineEl = (id) => document.getElementById(id);
+        const renderLineModal = () => {
+          lineEl('line-state').textContent = lineLinked
+            ? 'เชื่อม LINE แล้ว พิมพ์ “เวลางาน” หรือ “เวลาเดือนนี้” ในแชทกับบอตได้เลย ถ้าเปลี่ยนบัญชี LINE ให้ขอรหัสใหม่'
+            : 'กดขอรหัส แล้วนำไปพิมพ์ในแชทส่วนตัวกับ LINE Bot ของสหกรณ์ ทำครั้งเดียว';
+          lineEl('line-unlink').classList.toggle('hidden', !lineLinked);
+          lineEl('line-get').textContent = lineLinked ? 'ขอรหัสใหม่' : 'ขอรหัส';
+        };
+        lineEl('btn-line-link').addEventListener('click', () => {
+          lineEl('line-code-box').classList.add('hidden');
+          renderLineModal();
+          lineEl('line-modal').classList.remove('hidden');
+        });
+        lineEl('line-close').addEventListener('click', () => {
+          lineEl('line-modal').classList.add('hidden');
+          fetchFromGoogleSheet(true);   // อัปเดตว่าผูกสำเร็จหรือยัง
+        });
+        lineEl('line-get').addEventListener('click', async () => {
+          if (!session) return;
+          const btn = lineEl('line-get');
+          btn.disabled = true;
+          btn.textContent = 'กำลังขอรหัส...';
+          const r = await api({ type: 'line_code', token: session.token, deviceId: deviceProfile.deviceId });
+          btn.disabled = false;
+          renderLineModal();
+          if (!r.ok) { showToast(r.message || 'ขอรหัสไม่สำเร็จ', 'error'); return; }
+          lineEl('line-code').textContent = 'ผูก ' + r.code;
+          lineEl('line-code-note').textContent = `ใช้ได้ ${r.minutes} นาที และใช้ได้ครั้งเดียว`;
+          lineEl('line-code-box').classList.remove('hidden');
+        });
+        lineEl('line-copy').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(lineEl('line-code').textContent);
+            showToast('คัดลอกแล้ว นำไปวางในแชทกับ LINE Bot', 'success');
+          } catch (e) { showToast('คัดลอกไม่ได้ กรุณาพิมพ์ตามที่เห็น', 'warning'); }
+        });
+        lineEl('line-unlink').addEventListener('click', async () => {
+          if (!session) return;
+          const r = await api({ type: 'line_unlink', token: session.token, deviceId: deviceProfile.deviceId });
+          showToast(r.message || 'ทำรายการไม่สำเร็จ', r.ok ? 'success' : 'error');
+          if (r.ok) { lineLinked = false; lineEl('line-code-box').classList.add('hidden'); renderLineModal(); }
         });
         document.getElementById('retry-bar-send').addEventListener('click', () => {
           const fn = pendingRetry;
