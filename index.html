@@ -291,6 +291,9 @@
         <button type="button" data-tab="employees" class="tab-btn admin-only hidden px-4 py-2 rounded-xl text-sm font-semibold transition-all text-emerald-100 hover:bg-white/10">
           พนักงาน &amp; บัตร QR
         </button>
+        <button type="button" data-tab="announce" class="tab-btn admin-only hidden px-4 py-2 rounded-xl text-sm font-semibold transition-all text-emerald-100 hover:bg-white/10">
+          ประกาศ
+        </button>
         <div class="ml-auto flex flex-wrap items-center gap-2">
           <button type="button" id="btn-sync-sheets" class="admin-only hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition-all">
             ซิงก์ข้อมูลจาก Sheets
@@ -308,6 +311,9 @@
 
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- แถบป้ายประกาศจากผู้ดูแล (แสดงเมื่อมีประกาศ โค้ดอยู่ท้ายไฟล์) -->
+    <div id="ann-bar" class="no-print" hidden></div>
 
     <!-- ==================== TAB 1: SCANNER ==================== -->
     <section id="tab-scanner" class="tab-panel anim-in space-y-5">
@@ -880,6 +886,72 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== TAB 5: ANNOUNCEMENTS (ADMIN ONLY) ==================== -->
+    <section id="tab-announce" class="tab-panel hidden space-y-6 no-print">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm p-5 h-fit">
+          <h2 id="ann-form-title" class="text-base font-bold text-slate-900 mb-1">เขียนประกาศใหม่</h2>
+          <p class="text-xs text-slate-500 mb-4">พนักงานจะเห็นป้ายเด้งขึ้น 1 ครั้งเมื่อเปิดแอป และเห็นแถบประกาศด้านบนจนกว่าจะหมดเวลา</p>
+          <div id="ann-old-server" class="hidden mb-4 text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-2.5">ยังใช้เมนูนี้ไม่ได้ เพราะ Apps Script ยังเป็นรุ่นเก่า ให้วาง Code.gs ตัวใหม่แล้ว Deploy เป็นเวอร์ชันใหม่ก่อน</div>
+          <form id="ann-form" class="space-y-3.5">
+            <input type="hidden" id="ann-id" value="" />
+            <div>
+              <span class="block text-xs font-semibold text-slate-700 mb-1">ประเภท</span>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="cursor-pointer">
+                  <input type="radio" name="ann-level" value="info" class="peer sr-only" checked />
+                  <span class="block h-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-900 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">📢 ทั่วไป<span class="block text-[11px] font-normal text-slate-500">ป้ายเขียว</span></span>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="ann-level" value="important" class="peer sr-only" />
+                  <span class="block h-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-900 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">⭐ สำคัญ<span class="block text-[11px] font-normal text-slate-500">ป้ายทอง</span></span>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="ann-level" value="urgent" class="peer sr-only" />
+                  <span class="block h-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-900 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">🚨 ด่วน<span class="block text-[11px] font-normal text-slate-500">ป้ายแดง กระพริบ</span></span>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="ann-level" value="party" class="peer sr-only" />
+                  <span class="block h-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-900 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">🎉 ข่าวดี<span class="block text-[11px] font-normal text-slate-500">มีกระดาษสีโปรย</span></span>
+                </label>
+              </div>
+            </div>
+            <div>
+              <label for="ann-title" class="block text-xs font-semibold text-slate-700 mb-1">หัวข้อ</label>
+              <input type="text" id="ann-title" required maxlength="80" placeholder="เช่น ประชุมประจำเดือน วันศุกร์นี้" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="ann-message" class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียด <span class="font-normal text-slate-500">(ไม่บังคับ ไม่เกิน 600 ตัวอักษร)</span></label>
+              <textarea id="ann-message" rows="5" maxlength="600" placeholder="เช่น เวลา 13:30 น. ห้องประชุมชั้น 2 ขอให้ทุกฝ่ายเข้าร่วม" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="ann-start" class="block text-xs font-semibold text-slate-700 mb-1">เริ่มแสดง</label>
+                <input type="date" id="ann-start" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-num" />
+              </div>
+              <div>
+                <label for="ann-end" class="block text-xs font-semibold text-slate-700 mb-1">แสดงถึงวันที่</label>
+                <input type="date" id="ann-end" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-num" />
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500">เว้นช่อง “แสดงถึงวันที่” ว่างไว้ = แสดงไปจนกว่าจะกดปิดเอง</p>
+            <div class="flex flex-wrap gap-2 pt-2">
+              <button type="submit" id="btn-save-ann" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white text-sm font-bold transition-colors shadow-sm">ลงประกาศ</button>
+              <button type="button" id="btn-preview-ann" class="py-2.5 px-3 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-sm font-semibold">ดูตัวอย่าง</button>
+              <button type="button" id="btn-cancel-ann-edit" class="hidden py-2.5 px-3 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-sm font-semibold">ยกเลิก</button>
+            </div>
+          </form>
+        </div>
+        <div class="lg:col-span-7 space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">ประกาศทั้งหมด (<span id="ann-count" class="font-num">0</span> รายการ)</h2>
+            <p class="text-xs text-slate-500">พนักงานเห็นพร้อมกันได้ไม่เกิน 5 ประกาศ เรียงด่วนขึ้นก่อน</p>
+          </div>
+          <div id="ann-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Photo Verification Modal (Front / Back Camera Switchable & Strictly Required) -->
@@ -1247,6 +1319,8 @@
       let sessionAdminPin = ''; // เก็บเฉพาะในหน่วยความจำชั่วคราวระหว่างล็อกอิน
       let session = null;        // { token, profile:{id,name,dept} } ของพนักงานที่ login บนเครื่องนี้
       let holidays = [];
+      let announcements = [];     // พนักงาน: เฉพาะที่แสดงวันนี้ / ผู้ดูแล: ทั้งหมด
+      let serverSupportsAnnounce = true; // false = Apps Script ยังเป็นรุ่นที่ไม่มีเมนูประกาศ
       let pendingRetry = null;   // รายการที่ส่งไม่สำเร็จ รอกดลองส่งใหม่
       let serverSupportsReason = true; // false = Apps Script ยังเป็นรุ่นเก่า บันทึกเหตุผลเข้าหลังเวลาไม่ได้
       const OLD_SERVER_MSG = 'ระบบกลาง (Apps Script) ยังเป็นรุ่นเก่า จึงบันทึกเหตุผลที่เข้าหลังเวลาไม่ได้ กรุณาแจ้งผู้ดูแลให้ Deploy Code.gs ตัวใหม่';
@@ -1709,6 +1783,7 @@
           employees = [];
           logs = [];
           outings = [];
+          announcements = [];
         }
         saveState();
         renderAll();
@@ -1721,6 +1796,7 @@
         employees = [];
         logs = [];
         outings = [];
+        announcements = [];
         hideRetry();
         saveState();
         renderAll();
@@ -2837,6 +2913,7 @@
           employees = [{ ...r.profile }];
           logs = r.logs || [];
           outings = r.outings || [];
+          announcements = r.announcements || [];
           saveState();
           renderAll();
           setSyncBadge('ok', 'เชื่อมต่อระบบกลางแล้ว');
@@ -2865,6 +2942,8 @@
           employees = r.employees || [];
           logs = r.logs || [];
           outings = r.outings || [];
+          serverSupportsAnnounce = Array.isArray(r.announcements);
+          announcements = r.announcements || [];
           renderAll();
           setSyncBadge('ok', `ข้อมูลผู้ดูแล (${employees.length} คน)`);
           if (!serverSupportsReason) showToast(OLD_SERVER_MSG, 'error');
@@ -3692,6 +3771,140 @@
         renderOutingSection();
         renderGpsStatus();
         renderDeviceStatus();
+        renderAnnouncements();
+      }
+
+      // ==================== ป้ายประกาศ ====================
+      // ตัวป้าย (อนิเมชัน) อยู่ในบล็อก "ป้ายประกาศ" ท้ายไฟล์ ส่วนนี้คือหน้าจัดการของผู้ดูแล
+      const ANN_LABELS = { info: '📢 ทั่วไป', important: '⭐ สำคัญ', urgent: '🚨 ด่วน', party: '🎉 ข่าวดี' };
+      function annStatus(a) {
+        const today = getLocalDateStr();
+        if (!a.on) return { text: 'ปิดอยู่', cls: 'bg-slate-100 text-slate-600' };
+        if (a.end && a.end < today) return { text: 'หมดเวลาแล้ว', cls: 'bg-slate-100 text-slate-600' };
+        if (a.start && a.start > today) return { text: 'รอวันแสดง', cls: 'bg-sky-100 text-sky-800' };
+        return { text: 'กำลังแสดง', cls: 'bg-emerald-100 text-emerald-800' };
+      }
+
+      function renderAnnouncements() {
+        if (window.appAnnounce) window.appAnnounce.set(!isAdminUnlocked && session ? announcements : []);
+        const list = document.getElementById('ann-list');
+        if (!list || !isAdminUnlocked) return;
+        document.getElementById('ann-old-server').classList.toggle('hidden', serverSupportsAnnounce);
+        document.getElementById('btn-save-ann').disabled = !serverSupportsAnnounce;
+        document.getElementById('ann-count').textContent = announcements.length;
+        if (!announcements.length) {
+          list.innerHTML = '<div class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-sm text-slate-500">ยังไม่มีประกาศ เขียนประกาศแรกได้ที่แบบฟอร์ม</div>';
+          return;
+        }
+        list.innerHTML = announcements.slice().reverse().map((a) => {
+          const st = annStatus(a);
+          const id = escapeHtml(a.id);
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-bold text-slate-700">${ANN_LABELS[a.level] || ANN_LABELS.info}</span>
+                <span class="px-2.5 py-0.5 rounded-full font-bold ${st.cls}">${st.text}</span>
+                <span class="text-slate-500">${escapeHtml(formatThaiDate(a.start))} ถึง ${a.end ? escapeHtml(formatThaiDate(a.end)) : 'จนกว่าจะปิด'}</span>
+              </div>
+              <div class="mt-2 text-sm font-bold text-slate-900 break-words">${escapeHtml(a.title)}</div>
+              ${a.message ? `<div class="mt-1 text-xs text-slate-600 whitespace-pre-line break-words">${escapeHtml(a.message)}</div>` : ''}
+              <div class="mt-3 flex flex-wrap items-center gap-3 text-xs font-semibold">
+                <button type="button" data-ann-act="preview" data-ann-id="${id}" class="py-1 text-slate-700 hover:underline">ดูตัวอย่าง</button>
+                <button type="button" data-ann-act="edit" data-ann-id="${id}" class="py-1 text-emerald-700 hover:underline">แก้ไข</button>
+                <button type="button" data-ann-act="toggle" data-ann-id="${id}" class="py-1 text-amber-700 hover:underline">${a.on ? 'ปิดประกาศ' : 'เปิดประกาศ'}</button>
+                <button type="button" data-ann-act="delete" data-ann-id="${id}" class="py-1 text-rose-600 hover:underline">ลบ</button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      function resetAnnForm() {
+        const week = new Date();
+        week.setDate(week.getDate() + 7);
+        document.getElementById('ann-id').value = '';
+        document.getElementById('ann-title').value = '';
+        document.getElementById('ann-message').value = '';
+        document.getElementById('ann-start').value = getLocalDateStr();
+        document.getElementById('ann-end').value = getLocalDateStr(week);
+        document.querySelector('input[name="ann-level"][value="info"]').checked = true;
+        document.getElementById('ann-form-title').textContent = 'เขียนประกาศใหม่';
+        document.getElementById('btn-save-ann').textContent = 'ลงประกาศ';
+        document.getElementById('btn-cancel-ann-edit').classList.add('hidden');
+      }
+
+      function readAnnForm() {
+        return {
+          id: document.getElementById('ann-id').value,
+          title: document.getElementById('ann-title').value.trim(),
+          message: document.getElementById('ann-message').value.trim(),
+          level: (document.querySelector('input[name="ann-level"]:checked') || {}).value || 'info',
+          start: document.getElementById('ann-start').value,
+          end: document.getElementById('ann-end').value
+        };
+      }
+
+      async function sendAnnouncement(payload, okText) {
+        const r = await api({ pin: sessionAdminPin, ...payload });
+        if (!r.ok) {
+          showToast(r.outdated ? 'Apps Script ยังเป็นรุ่นเก่า ให้วาง Code.gs ตัวใหม่แล้ว Deploy ก่อน' : (r.message || 'บันทึกประกาศไม่สำเร็จ'), 'error');
+          return false;
+        }
+        if (isAdminUnlocked) announcements = r.announcements || [];
+        renderAnnouncements();
+        showToast(okText, 'success');
+        return true;
+      }
+
+      function bindAnnouncements() {
+        resetAnnForm();
+        document.getElementById('ann-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const a = readAnnForm();
+          if (!a.title) { showToast('กรุณากรอกหัวข้อประกาศ', 'warning'); return; }
+          if (a.end && a.end < a.start) { showToast('วันสุดท้ายที่แสดงต้องไม่อยู่ก่อนวันเริ่มแสดง', 'warning'); return; }
+          const btn = document.getElementById('btn-save-ann');
+          const label = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = 'กำลังบันทึก...';
+          const done = await sendAnnouncement({ type: 'admin_save_announcement', ...a }, a.id ? 'แก้ประกาศแล้ว' : 'ลงประกาศแล้ว พนักงานจะเห็นเมื่อเปิดแอปครั้งถัดไป');
+          btn.disabled = !serverSupportsAnnounce;
+          btn.textContent = label;
+          if (done) resetAnnForm();
+        });
+        document.getElementById('btn-preview-ann').addEventListener('click', () => {
+          const a = readAnnForm();
+          window.appAnnounce.preview({ ...a, title: a.title || 'หัวข้อประกาศ' });
+        });
+        document.getElementById('btn-cancel-ann-edit').addEventListener('click', resetAnnForm);
+        document.getElementById('ann-list').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-ann-act]');
+          const a = btn && announcements.find((x) => x.id === btn.dataset.annId);
+          if (!a) return;
+          const act = btn.dataset.annAct;
+          if (act === 'preview') window.appAnnounce.preview(a);
+          if (act === 'toggle') {
+            btn.disabled = true;
+            sendAnnouncement({ type: 'admin_toggle_announcement', id: a.id, on: !a.on }, a.on ? 'ปิดประกาศแล้ว' : 'เปิดประกาศแล้ว').then(() => { btn.disabled = false; });
+          }
+          if (act === 'delete') {
+            openConfirmModal('ลบประกาศ', `ต้องการลบประกาศ “${a.title}” ใช่หรือไม่? ลบแล้วเรียกคืนไม่ได้ ถ้าแค่ไม่อยากให้แสดง ให้กด “ปิดประกาศ” แทน`, async () => {
+              const done = await sendAnnouncement({ type: 'admin_delete_announcement', id: a.id }, 'ลบประกาศแล้ว');
+              if (done && document.getElementById('ann-id').value === a.id) resetAnnForm();
+            });
+          }
+          if (act === 'edit') {
+            document.getElementById('ann-id').value = a.id;
+            document.getElementById('ann-title').value = a.title;
+            document.getElementById('ann-message').value = a.message;
+            document.getElementById('ann-start').value = a.start;
+            document.getElementById('ann-end').value = a.end;
+            document.querySelector(`input[name="ann-level"][value="${a.level}"]`).checked = true;
+            document.getElementById('ann-form-title').textContent = 'แก้ไขประกาศ';
+            document.getElementById('btn-save-ann').textContent = 'บันทึกการแก้ไข';
+            document.getElementById('btn-cancel-ann-edit').classList.remove('hidden');
+            document.getElementById('ann-title').focus();
+          }
+        });
       }
 
       // ==================== CSV EXPORTS ====================
@@ -4058,6 +4271,8 @@
             employees = session ? [{ ...session.profile }] : [];
             logs = [];
             outings = [];
+            announcements = [];
+            resetAnnForm();
             renderAll();
             fetchFromGoogleSheet(true);
             if (!session) openLoginModal();
@@ -4286,11 +4501,12 @@
 
       // ==================== INIT ====================
       // ให้ส่วนทัวร์แนะนำการใช้งาน (ท้ายไฟล์) รู้ว่าเข้าสู่ระบบแล้วหรือยัง และเปิดบนคอมหรือไม่
-      window.skpApp = { isDesktop: IS_DESKTOP, loggedIn: () => Boolean(session) };
+      window.skpApp = { isDesktop: IS_DESKTOP, loggedIn: () => Boolean(session), submitting: () => isSubmittingAttendance };
       loadState();
       loadPdpa();
       bindPdpa();
       bindEvents();
+      bindAnnouncements();
       showInAppBrowserBanner();
       updateClock();
       setInterval(updateClock, 1000);
@@ -4875,6 +5091,251 @@
         if (!document.hidden && Date.now() - lastCheck > CHECK_EVERY) check();
       });
       setInterval(function () { if (!document.hidden) check(); }, 60 * 60 * 1000);
+    })();
+  </script>
+  <!-- ==================== ป้ายประกาศจากผู้ดูแล ====================
+       - ผู้ดูแลเขียนที่เมนู "ประกาศ" ข้อมูลเก็บในชีต "ประกาศ"
+       - พนักงานเห็น 2 แบบ: ป้ายแขวนเด้งลงมา 1 ครั้งต่อประกาศ + แถบสีด้านบน (แตะเพื่ออ่านซ้ำ)
+       - รอให้กล่องอื่นปิดก่อน และไม่ขึ้นทับตอนกล้องเปิดหรือกำลังส่งเวลา
+       - แก้สีหรือไอคอนของแต่ละประเภท: แก้ใน LEVELS ด้านล่าง
+  -->
+  <style>
+    #ann-bar { margin-bottom: 20px; }
+    .ann-info { --a1: #047857; --a2: #065f46; --a3: #a7f3d0; }
+    .ann-important { --a1: #b45309; --a2: #92400e; --a3: #fde68a; }
+    .ann-urgent { --a1: #dc2626; --a2: #991b1b; --a3: #fecaca; }
+    .ann-party { --a1: #be185d; --a2: #6d28d9; --a3: #fbcfe8; }
+
+    /* แถบด้านบน */
+    .ann-strip { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px;
+      border: 0; border-radius: 16px; text-align: left; color: #fff; font-family: inherit; cursor: pointer;
+      background: linear-gradient(100deg, var(--a1), var(--a2)); box-shadow: 0 10px 24px -10px var(--a2); animation: annStripIn .6s cubic-bezier(.22,1,.36,1) both; }
+    .ann-strip::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 35%; pointer-events: none;
+      background: linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent); transform: translateX(-120%); animation: annShine 4.5s ease-in-out 1s infinite; }
+    .ann-strip:focus-visible, #ann-board button:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+    .ann-strip .i { flex: none; width: 40px; height: 40px; border-radius: 9999px; display: grid; place-items: center; font-size: 21px; background: rgba(255,255,255,.2); }
+    .ann-strip .i span { display: block; transform-origin: 50% 20%; animation: annRing 3s ease-in-out infinite; }
+    .ann-strip .t { flex: 1; min-width: 0; }
+    .ann-strip b, .ann-strip small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.5; }
+    .ann-strip b { font-size: 15px; }
+    .ann-strip small { font-size: 12.5px; }
+    .ann-strip .m { flex: none; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 9999px; background: #fff; color: var(--a2); }
+    .ann-strip.ann-urgent .i { animation: annPulse 1.4s ease-out infinite; }
+    @keyframes annStripIn { from { opacity: 0; transform: translateY(-12px) scale(.98); } to { opacity: 1; transform: none; } }
+    @keyframes annShine { 0% { transform: translateX(-120%); } 45%, 100% { transform: translateX(320%); } }
+    @keyframes annRing { 0%, 60%, 100% { transform: rotate(0); } 66%, 78%, 90% { transform: rotate(16deg); } 72%, 84% { transform: rotate(-16deg); } }
+    @keyframes annPulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.7); } 100% { box-shadow: 0 0 0 14px rgba(255,255,255,0); } }
+
+    /* ป้ายแขวนกลางจอ */
+    #ann-board { position: fixed; inset: 0; z-index: 8400; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 16px;
+      background: rgba(2,20,16,.72); font-family: inherit; animation: annFade .25s ease both; }
+    #ann-board .hang { position: relative; width: min(400px, 100%); transform-origin: 50% -60vh; animation: annDrop .9s cubic-bezier(.3,1.35,.5,1) both, annSwing 2.6s ease-in-out .8s 1 both; }
+    #ann-board .rope { position: absolute; bottom: calc(100% - 6px); width: 5px; height: 100vh; border-radius: 3px;
+      background: repeating-linear-gradient(160deg, #d6a657 0 5px, #a8752c 5px 10px); }
+    #ann-board .rope.l { left: 17%; } #ann-board .rope.r { right: 17%; }
+    #ann-board .frame { position: relative; display: flex; flex-direction: column; max-height: calc(100vh - 56px); max-height: calc(100dvh - 56px); padding: 18px; border-radius: 26px; background: linear-gradient(150deg, var(--a1), var(--a2)); box-shadow: 0 30px 70px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.25); }
+    #ann-board.ann-urgent .frame { animation: annGlow 1.1s ease-in-out infinite alternate; }
+    @keyframes annGlow { from { box-shadow: 0 30px 70px rgba(0,0,0,.5), 0 0 0 0 rgba(248,113,113,0); } to { box-shadow: 0 30px 70px rgba(0,0,0,.5), 0 0 34px 8px rgba(248,113,113,.75); } }
+    /* หลอดไฟรอบป้าย ติดสลับกัน */
+    #ann-board .bulb { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 9999px; background: #fef08a; box-shadow: 0 0 8px 2px rgba(253,224,71,.8); animation: annBulb 1s steps(1) infinite; }
+    #ann-board .bulb.o { animation-delay: -.5s; }
+    @keyframes annBulb { 50% { background: rgba(255,255,255,.35); box-shadow: none; } }
+    #ann-board .paper { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 0; border-radius: 14px; background: #fffdf7; color: #0f172a; padding: 0 18px 18px; text-align: center; }
+    #ann-board .badge { position: relative; flex: none; width: 84px; height: 84px; margin: 0 auto; display: grid; place-items: center; transform: translateY(-14px); margin-bottom: -4px; }
+    #ann-board .rays { position: absolute; inset: 0; border-radius: 9999px; background: repeating-conic-gradient(var(--a1) 0 15deg, var(--a3) 15deg 30deg); animation: annSpin 14s linear infinite; }
+    #ann-board .disc { position: relative; width: 62px; height: 62px; border-radius: 9999px; background: #fff; display: grid; place-items: center; font-size: 34px; line-height: 1; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+    #ann-board .disc span { display: block; transform-origin: 50% 25%; animation: annRing 2.2s ease-in-out .7s infinite; }
+    @keyframes annSpin { to { transform: rotate(360deg); } }
+    #ann-board .kind { flex: none; display: inline-block; padding: 3px 14px; border-radius: 9999px; background: var(--a1); color: #fff; font-size: 13px; font-weight: 700; }
+    #ann-board h3 { flex: none; max-width: 100%; margin: 10px 0 0; font-size: 22px; line-height: 1.45; font-weight: 800; overflow-wrap: anywhere; }
+    #ann-board p { margin: 8px 0 0; min-height: 0; max-width: 100%; overflow-y: auto; white-space: pre-line; overflow-wrap: anywhere; font-size: 16px; line-height: 1.7; color: #334155; }
+    #ann-board .ok { flex: none; width: 100%; min-height: 48px; margin-top: 16px; border: 0; border-radius: 12px; background: var(--a1); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+    #ann-board .all { flex: none; min-height: 44px; margin: 4px auto -10px; padding: 0 14px; border: 0; background: none; color: #475569; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+    /* จอเตี้ยมาก เช่น มือถือแนวนอน: ซ่อนไอคอนใหญ่ แล้วเลื่อนอ่านทั้งป้าย */
+    @media (max-height: 460px) { #ann-board .badge { display: none; } #ann-board .paper { padding-top: 14px; overflow-y: auto; } #ann-board p { flex: none; overflow: visible; } }
+    @keyframes annFade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes annDrop { from { translate: 0 -110vh; } to { translate: 0 0; } }
+    @keyframes annSwing { 0% { rotate: 0deg; } 18% { rotate: 2.6deg; } 40% { rotate: -1.9deg; } 62% { rotate: 1.1deg; } 82% { rotate: -.5deg; } 100% { rotate: 0deg; } }
+    /* กระดาษสี (ข่าวดี) */
+    #ann-board .cf { position: absolute; top: -20px; width: 9px; height: 15px; border-radius: 2px; pointer-events: none; animation: annConfetti linear both; }
+    @keyframes annConfetti { 0% { transform: translate3d(0,0,0) rotate(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate3d(var(--dx),108vh,0) rotate(var(--r)); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { #ann-board .cf { display: none; } #ann-board .bulb { animation: none !important; } }
+    @media print { #ann-board, #ann-bar { display: none !important; } }
+  </style>
+  <script>
+    (function () {
+      var LEVELS = {
+        info: { icon: '📢', label: 'ประกาศ' },
+        important: { icon: '⭐', label: 'ประกาศสำคัญ' },
+        urgent: { icon: '🚨', label: 'ประกาศด่วน' },
+        party: { icon: '🎉', label: 'ข่าวดี' }
+      };
+      var SEEN_KEY = 'skp_ann_seen';      // จำไว้ในมือถือว่าเคยเห็นประกาศไหนแล้ว
+      var ROTATE_MS = 6000;               // มีหลายประกาศ: แถบด้านบนสลับทุกกี่มิลลิวินาที
+      var list = [], barIdx = 0, barSig = '', rotTimer = 0, waitTimer = 0;
+      var board = null, queue = [], pos = 0, isPreview = false, lastFocus = null;
+      var seenMem = [];                   // สำรอง กรณีเครื่องไม่ให้เก็บข้อมูล
+
+      function lv(a) { return LEVELS[a.level] ? a.level : 'info'; }
+      function keyOf(a) { return a.id + ':' + (a.rev || 1); }
+      function seen() {
+        try { var v = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); return Array.isArray(v) ? v.concat(seenMem) : seenMem; } catch (e) { return seenMem; }
+      }
+      function markSeen(a) {
+        if (seen().indexOf(keyOf(a)) >= 0) return;
+        seenMem.push(keyOf(a));
+        try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen().filter(function (k, i, all) { return all.indexOf(k) === i; }).slice(-80))); } catch (e) {}
+      }
+      function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+      function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+      // ---------- แถบด้านบน ----------
+      function paintBar() {
+        var wrap = document.getElementById('ann-bar');
+        if (!wrap) return;
+        wrap.textContent = '';
+        wrap.hidden = !list.length;
+        if (!list.length) return;
+        barIdx = barIdx % list.length;
+        var a = list[barIdx], L = LEVELS[lv(a)];
+        var b = el('button', 'ann-strip ann-' + lv(a));
+        b.type = 'button';
+        var i = el('span', 'i'); i.setAttribute('aria-hidden', 'true'); i.appendChild(el('span', '', L.icon));
+        var t = el('span', 't');
+        t.appendChild(el('b', '', a.title));
+        t.appendChild(el('small', '', a.message ? a.message.replace(/\s+/g, ' ') : L.label));
+        b.appendChild(i); b.appendChild(t);
+        b.appendChild(el('span', 'm', list.length > 1 ? 'อ่าน ' + (barIdx + 1) + '/' + list.length : 'อ่าน'));
+        b.addEventListener('click', function () { open([a], false); });
+        wrap.appendChild(b);
+      }
+      function rotate() {
+        clearInterval(rotTimer);
+        if (list.length < 2) return;
+        rotTimer = setInterval(function () {
+          var wrap = document.getElementById('ann-bar');
+          if (board || document.hidden || (wrap && wrap.contains(document.activeElement))) return;
+          barIdx++; paintBar();
+        }, ROTATE_MS);
+      }
+
+      // ---------- ป้ายแขวน ----------
+      function visible(e) { return e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; }
+      function busy() {
+        var a = window.skpApp;
+        if (a && a.submitting && a.submitting()) return true;
+        var els = document.querySelectorAll('body > .fixed.inset-0, #pwa-sheet, #retry-bar, #inapp-browser-overlay, #other-browser-overlay, #btn-stop-camera, #btn-outing-stop-cam, .result-burst, [aria-modal="true"]');
+        for (var i = 0; i < els.length; i++) if (visible(els[i])) return true;
+        return false;
+      }
+      function unseen() { var s = seen(); return list.filter(function (a) { return s.indexOf(keyOf(a)) < 0; }); }
+      function popWhenIdle() {
+        clearTimeout(waitTimer);
+        var tries = 0;
+        (function tick() {
+          var u = unseen();
+          if (!u.length || board) return;
+          if (!document.hidden && !busy()) { open(u, false); return; }
+          if (++tries < 600) waitTimer = setTimeout(tick, 1200);
+        })();
+      }
+      function open(items, preview) {
+        if (board) close(true);
+        queue = items; pos = 0; isPreview = preview; lastFocus = document.activeElement;
+        show();
+        document.addEventListener('keydown', onKey, true);
+      }
+      function show() {
+        var a = queue[pos], L = LEVELS[lv(a)], more = queue.length - pos - 1;
+        if (board) board.remove();
+        board = el('div', 'no-print ann-' + lv(a));
+        board.id = 'ann-board';
+        board.setAttribute('role', 'dialog');
+        board.setAttribute('aria-modal', 'true');
+        board.setAttribute('aria-labelledby', 'ann-board-title');
+        if (lv(a) === 'party') confetti(board);
+        var hang = el('div', 'hang'), frame = el('div', 'frame'), paper = el('div', 'paper');
+        hang.appendChild(el('i', 'rope l')); hang.appendChild(el('i', 'rope r'));
+        bulbs(frame);
+        var badge = el('div', 'badge'), disc = el('div', 'disc');
+        badge.setAttribute('aria-hidden', 'true');
+        disc.appendChild(el('span', '', L.icon));
+        badge.appendChild(el('div', 'rays')); badge.appendChild(disc);
+        paper.appendChild(badge);
+        paper.appendChild(el('div', 'kind', L.label + (queue.length > 1 ? ' ' + (pos + 1) + '/' + queue.length : '')));
+        var h = el('h3', '', a.title); h.id = 'ann-board-title';
+        paper.appendChild(h);
+        if (a.message) { var p = el('p', '', a.message); p.tabIndex = -1; paper.appendChild(p); }
+        var ok = el('button', 'ok', isPreview ? 'ปิดตัวอย่าง' : more > 0 ? 'รับทราบ ดูประกาศถัดไป' : 'รับทราบ');
+        ok.type = 'button';
+        ok.addEventListener('click', next);
+        paper.appendChild(ok);
+        if (more > 0) {
+          var all = el('button', 'all', 'รับทราบทั้งหมด');
+          all.type = 'button';
+          all.addEventListener('click', function () { queue.forEach(markSeen); close(); });
+          paper.appendChild(all);
+        }
+        frame.appendChild(paper); hang.appendChild(frame); board.appendChild(hang);
+        document.body.appendChild(board);
+        try { ok.focus({ preventScroll: true }); } catch (e) {}
+      }
+      function next() {
+        if (!board) return;
+        if (!isPreview) markSeen(queue[pos]);
+        if (pos < queue.length - 1) { pos++; show(); } else close();
+      }
+      function close(now) {
+        if (!board) return;
+        var b = board; board = null;
+        document.removeEventListener('keydown', onKey, true);
+        if (now) b.remove();
+        else { b.removeAttribute('aria-modal'); b.style.pointerEvents = 'none'; b.style.opacity = '0'; b.style.transition = 'opacity .25s'; b.style.animation = 'none'; setTimeout(function () { b.remove(); }, 280); }
+        if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
+      }
+      function onKey(e) {
+        if (!board) return;
+        if (e.key === 'Escape') { e.preventDefault(); next(); return; }
+        if (e.key !== 'Tab') return;
+        var bs = board.querySelectorAll('button'), i = Array.prototype.indexOf.call(bs, document.activeElement);
+        e.preventDefault();
+        bs[(i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus();
+      }
+      function bulbs(frame) {
+        var n = 0, add = function (x, y) { var b = el('i', 'bulb' + (n++ % 2 ? ' o' : '')); b.style.left = x; b.style.top = y; frame.appendChild(b); };
+        var k;
+        for (k = 0; k < 10; k++) add('calc(18px + (100% - 36px) * ' + k / 9 + ')', '9px');
+        for (k = 1; k < 8; k++) add('calc(100% - 9px)', 'calc(9px + (100% - 18px) * ' + k / 8 + ')');
+        for (k = 9; k >= 0; k--) add('calc(18px + (100% - 36px) * ' + k / 9 + ')', 'calc(100% - 9px)');
+        for (k = 7; k > 0; k--) add('9px', 'calc(9px + (100% - 18px) * ' + k / 8 + ')');
+      }
+      function confetti(root) {
+        var colors = ['#f472b6', '#facc15', '#34d399', '#60a5fa', '#a78bfa', '#fb923c'];
+        for (var i = 0; i < 46; i++) {
+          var c = el('i', 'cf');
+          c.style.left = (Math.random() * 100) + '%';
+          c.style.background = colors[i % colors.length];
+          c.style.setProperty('--dx', Math.round(Math.random() * 160 - 80) + 'px');
+          c.style.setProperty('--r', Math.round(Math.random() * 1400 - 700) + 'deg');
+          c.style.animationDuration = (2.6 + Math.random() * 2.4) + 's';
+          c.style.animationDelay = (Math.random() * 1.6) + 's';
+          root.appendChild(c);
+        }
+      }
+
+      window.appAnnounce = {
+        // items = ประกาศที่ระบบกลางส่งมาให้พนักงานคนนี้ (ว่าง = ซ่อนทั้งหมด)
+        set: function (items) {
+          var t = today();
+          list = (items || []).filter(function (a) { return a && a.id && a.title && a.on !== false && (!a.start || a.start <= t) && (!a.end || a.end >= t); });
+          var sig = JSON.stringify(list);
+          if (sig !== barSig) { barSig = sig; barIdx = 0; paintBar(); rotate(); }
+          // ประกาศถูกปิดหรือออกจากระบบ ระหว่างที่ป้ายเปิดอยู่
+          if (board && !isPreview && !list.length) close(true);
+          popWhenIdle();
+        },
+        preview: function (a) { open([a], true); }
+      };
     })();
   </script>
   <!-- ==================== ทัวร์แนะนำการใช้งาน (คำแนะนำทีละขั้น มีปุ่ม "ถัดไป") ====================
