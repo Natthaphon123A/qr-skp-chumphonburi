@@ -648,27 +648,58 @@
               <label for="kpi-dept-filter" class="block text-xs font-semibold text-slate-700 mb-1">กรองตามแผนก</label>
               <select id="kpi-dept-filter" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
             </div>
-            <div class="admin-only hidden">
-              <label class="block text-xs font-semibold text-slate-700 mb-1">เกณฑ์หักคะแนน KPI (เต็ม 100)</label>
-              <div class="flex items-center gap-2">
-                <div class="flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 text-xs">
-                  <span class="text-amber-800">สาย:</span>
-                  <input type="number" id="penalty-late" min="0" max="20" value="3" class="w-11 text-center font-bold font-num bg-white border border-amber-300 rounded-md py-0.5 text-amber-900" />
-                  <span class="text-amber-700">คะแนน</span>
-                </div>
-                <div class="flex items-center gap-1 bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-1.5 text-xs">
-                  <span class="text-rose-800">ออกก่อน:</span>
-                  <input type="number" id="penalty-early" min="0" max="20" value="4" class="w-11 text-center font-bold font-num bg-white border border-rose-300 rounded-md py-0.5 text-rose-900" />
-                  <span class="text-rose-700">คะแนน</span>
-                </div>
-              </div>
-            </div>
           </div>
 
           <button type="button" id="btn-export-kpi-csv" class="admin-only hidden px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold transition-colors shadow-sm shrink-0">
             ส่งออกรายงาน KPI (CSV)
           </button>
         </div>
+        <div class="mt-4 pt-4 border-t border-slate-200">
+          <p class="text-xs font-semibold text-slate-700">รอบประเมินและเกณฑ์หักคะแนน (เต็ม 100) ใช้กับทุกคน</p>
+          <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mt-2 lg:items-end">
+            <div>
+              <label for="kpi-round-start" class="block text-xs text-slate-600 mb-1">เริ่มรอบ</label>
+              <input type="date" id="kpi-round-start" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="kpi-round-end" class="block text-xs text-slate-600 mb-1">สิ้นสุดรอบ</label>
+              <input type="date" id="kpi-round-end" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="penalty-late" class="block text-xs text-slate-600 mb-1">สาย หักครั้งละ</label>
+              <input type="number" id="penalty-late" min="0" max="20" value="3" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-num" />
+            </div>
+            <div>
+              <label for="penalty-early" class="block text-xs text-slate-600 mb-1">ออกก่อน หักครั้งละ</label>
+              <input type="number" id="penalty-early" min="0" max="20" value="4" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-num" />
+            </div>
+            <button type="button" id="btn-save-kpi" class="col-span-2 lg:col-span-1 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white text-sm font-bold">บันทึกรอบและเกณฑ์</button>
+          </div>
+          <p id="kpi-save-note" class="text-xs text-slate-500 mt-2"></p>
+        </div>
+      </div>
+
+      <!-- ช่วงวันที่ที่ใช้คิดคะแนน: ทุกคนเห็น ค่าเริ่มต้นคือรอบประเมินเดียวกันทั้งพนักงานและผู้ดูแล -->
+      <div id="kpi-period-box" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="kpi-period" class="block text-xs font-semibold text-slate-700 mb-1">ช่วงที่ใช้คิดคะแนน</label>
+            <select id="kpi-period" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="round">รอบประเมิน</option>
+              <option value="month">เดือนนี้</option>
+              <option value="prev">เดือนที่แล้ว</option>
+            </select>
+          </div>
+          <div class="kpi-custom hidden">
+            <label for="kpi-from" class="block text-xs font-semibold text-slate-700 mb-1">ตั้งแต่วันที่</label>
+            <input type="date" id="kpi-from" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="kpi-custom hidden">
+            <label for="kpi-to" class="block text-xs font-semibold text-slate-700 mb-1">ถึงวันที่</label>
+            <input type="date" id="kpi-to" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <p id="kpi-period-text" class="text-xs text-slate-600 mt-2"></p>
       </div>
 
       <!-- KPI Spotlight Cards -->
@@ -742,6 +773,7 @@
                 <th class="px-4 py-3 font-semibold text-center">เข้าสาย</th>
                 <th class="px-4 py-3 font-semibold text-center">ออกก่อนเวลา</th>
                 <th class="px-4 py-3 font-semibold text-center">ลา/ราชการ • ลืมสแกน</th>
+                <th class="px-4 py-3 font-semibold text-center">ไม่มีบันทึก</th>
                 <th class="px-4 py-3 font-semibold text-center">งานนอกพื้นที่</th>
                 <th class="px-4 py-3 font-semibold text-center">ธุระส่วนตัว</th>
                 <th class="px-4 py-3 font-semibold text-center">คะแนน KPI</th>
@@ -1018,6 +1050,20 @@
     </div>
   </div>
 
+  <!-- รหัสเข้าใช้ครั้งแรก: ผู้ดูแลบอกพนักงานเจ้าของบัญชีเท่านั้น -->
+  <div id="first-code-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <h3 class="text-base font-bold text-slate-900">รหัสเข้าใช้ครั้งแรก</h3>
+      <p id="first-code-name" class="text-sm text-slate-600"></p>
+      <div id="first-code-value" class="text-center text-4xl font-extrabold font-num text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-2xl py-4"></div>
+      <p id="first-code-note" class="text-xs text-slate-600"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" id="first-code-copy" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-100">คัดลอก</button>
+        <button type="button" id="first-code-close" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-sm font-bold text-white">จดแล้ว ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
   <!-- เลือกเหตุผลเมื่อสแกนครั้งแรกหลังเวลาเข้างาน -->
   <div id="reason-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-3 max-h-[92vh] overflow-y-auto">
@@ -1177,6 +1223,11 @@
         <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน</label>
         <input type="password" id="login-password" autocomplete="current-password" placeholder="รหัสผ่าน" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         <p class="text-[11px] text-slate-500 mt-1">เข้าใช้ครั้งแรก: ตั้งรหัสผ่านใหม่ของท่านเองในช่องนี้ อย่างน้อย 6 ตัว แล้วจดจำไว้</p>
+      </div>
+      <div id="login-code-box" class="hidden">
+        <label for="login-first-code" class="block text-xs font-semibold text-slate-700 mb-1">รหัสเข้าใช้ครั้งแรก</label>
+        <input type="text" id="login-first-code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="ตัวเลข 6 หลักจากผู้ดูแล" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-num focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <p class="text-[11px] text-slate-500 mt-1">ใช้ครั้งเดียวตอนเข้าใช้ครั้งแรก หรือหลังผู้ดูแลกดรีเซ็ต</p>
       </div>
       <div id="login-model-box">
         <label for="login-model" class="block text-xs font-semibold text-slate-700 mb-1">รุ่นมือถือ <span class="font-normal text-slate-500">(ไม่บังคับ ระบบเดาให้แล้ว)</span></label>
@@ -1413,7 +1464,17 @@
 
       // สถานะเข้างาน: normal | late | leave (ลาครึ่งวันเช้า/ราชการ ไม่นับสาย) | forgot (ลืมสแกนเข้า) | none
       // log = แถวประวัติ (ใช้ inReason / review ที่พนักงานเลือกและผู้ดูแลตรวจ)
+      // ผลสาย/ออกก่อน ยึดตามที่ระบบกลางบันทึกไว้ในวันนั้น (ตรงกับในชีตและ LINE) แก้เวลาทำงานทีหลังจึงไม่กระทบของเก่า
+      // ไม่มีสถานะที่บันทึกไว้จึงคิดจากเวลาทำงานปัจจุบัน
+      function storedMins(text, fallback) {
+        const h = /(\d+)\s*ชม/.exec(text), m = /(\d+)\s*นาที/.exec(text);
+        return h || m ? (h ? Number(h[1]) * 60 : 0) + (m ? Number(m[1]) : 0) : Math.max(1, fallback);
+      }
+
       function evaluateCheckIn(hhmm, dayOff, log) {
+        const stored = (log && log.statusIn) || '';
+        const storedLate = /เข้าสาย/.test(stored);
+        const storedOther = /^(ลาครึ่งวัน|ไปราชการ|ลืมสแกน)/.test(stored);
         const reason = (log && log.inReason) || '';
         const review = (log && log.review) || '';
         const pending = review === REVIEW_PENDING;
@@ -1424,17 +1485,17 @@
           return { status: 'none', lateMins: 0, label: '-' };
         }
         if (dayOff) return { status: 'normal', lateMins: 0, label: 'วันหยุด / OT' };
-        if (mins <= WORK_START_MIN) return { status: 'normal', lateMins: 0, label: 'ตรงเวลา' };
+        if (/^ตรงเวลา/.test(stored) || (!storedLate && !storedOther && mins <= WORK_START_MIN)) return { status: 'normal', lateMins: 0, label: 'ตรงเวลา' };
         if (review !== REVIEW_NO) {
           if (reason === REASON_HALFDAY) {
-            if (mins <= AFTERNOON_START_MIN) return { status: 'leave', lateMins: 0, pending, label: 'ลาครึ่งวันเช้า' + tag };
-            const pmLate = mins - AFTERNOON_START_MIN;
+            if (storedOther && !storedLate || !stored && mins <= AFTERNOON_START_MIN) return { status: 'leave', lateMins: 0, pending, label: 'ลาครึ่งวันเช้า' + tag };
+            const pmLate = storedMins(stored, mins - AFTERNOON_START_MIN);
             return { status: 'late', lateMins: pmLate, pending, label: `ลาครึ่งวันเช้า + สาย (${fmtMins(pmLate)})` + tag };
           }
           if (reason === REASON_OFFICIAL) return { status: 'leave', lateMins: 0, pending, label: 'ไปราชการช่วงเช้า' + tag };
           if (reason === REASON_FORGOT) return { status: 'forgot', lateMins: 0, pending, label: 'ลืมสแกนเข้า (รอเติมเวลาจริง)' + tag };
         }
-        const lateMins = mins - WORK_START_MIN;
+        const lateMins = storedMins(stored, mins - WORK_START_MIN);
         return { status: 'late', lateMins, pending: false, label: `เข้าสาย (${fmtMins(lateMins)})` + (review === REVIEW_NO ? ' • ไม่อนุมัติ' : '') };
       }
 
@@ -1445,12 +1506,14 @@
         return 'bg-emerald-100 text-emerald-800';
       }
 
-      function evaluateCheckOut(hhmm, dayOff) {
+      function evaluateCheckOut(hhmm, dayOff, log) {
+        const stored = (log && log.statusOut) || '';
         const mins = timeToMinutes(hhmm);
         if (mins === null) return { status: 'none', earlyMins: 0, label: 'ยังไม่ออกงาน' };
         if (dayOff) return { status: 'normal', earlyMins: 0, label: 'วันหยุด / OT' };
-        if (mins < WORK_END_MIN) {
-          const earlyMins = WORK_END_MIN - mins;
+        if (/^ปกติ/.test(stored)) return { status: 'normal', earlyMins: 0, label: 'ปกติ' };
+        if (/ออกก่อน/.test(stored) || mins < WORK_END_MIN) {
+          const earlyMins = storedMins(stored, WORK_END_MIN - mins);
           return { status: 'early', earlyMins, label: `ออกก่อนเวลา (${fmtMins(earlyMins)})` };
         }
         return { status: 'normal', earlyMins: 0, label: 'ปกติ' };
@@ -1612,6 +1675,8 @@
       }
 
       async function api(payload, timeoutMs) {
+        // คำสั่งผู้ดูแลส่งรหัสเครื่องไปด้วย ระบบกลางจึงนับ PIN ผิดแยกรายเครื่องได้
+        if (payload.pin !== undefined && !payload.deviceId) payload = { ...payload, deviceId: deviceProfile.deviceId };
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs || 60000) : null;
         try {
@@ -1663,6 +1728,7 @@
         OUTING_START_MIN = hhmmToMin(c.outingStart, OUTING_START_MIN);
         OUTING_END_MIN = hhmmToMin(c.outingEnd, OUTING_END_MIN);
         gpsConfig.serverConfig = c;
+        fillKpiForm();
         // Apps Script รุ่นใหม่ (v4 ขึ้นไป) ส่ง afternoonStart มาด้วย ถ้าไม่มี แปลว่ายังไม่ได้ Deploy Code.gs ตัวใหม่
         serverSupportsReason = c.afternoonStart !== undefined;
       }
@@ -1760,6 +1826,7 @@
       async function submitLogin() {
         const idEl = document.getElementById('login-emp-id');
         const pwEl = document.getElementById('login-password');
+        const codeEl = document.getElementById('login-first-code');
         const err = document.getElementById('login-error');
         const btn = document.getElementById('login-submit');
         const empId = idEl.value.trim().toUpperCase();
@@ -1773,10 +1840,14 @@
         btn.textContent = 'กำลังตรวจสอบ...';
         const modelEl = document.getElementById('login-model');
         const model = ((modelEl && modelEl.value) || PHONE_MODEL_GUESS || '').trim().slice(0, 60);
-        const r = await api({ type: 'login', empId, password: pw, deviceId: deviceProfile.deviceId, browser: BROWSER_TAG, model, pdpa: pdpaPayload() });
+        const r = await api({ type: 'login', empId, password: pw, firstCode: codeEl.value.trim(), deviceId: deviceProfile.deviceId, browser: BROWSER_TAG, model, pdpa: pdpaPayload() });
         btn.disabled = false;
         btn.textContent = 'เข้าสู่ระบบ';
         if (!r.ok) {
+          if (r.needCode) {
+            document.getElementById('login-code-box').classList.remove('hidden');
+            codeEl.focus();
+          }
           err.textContent = r.message || 'เข้าสู่ระบบไม่สำเร็จ';
           err.classList.remove('hidden');
           return;
@@ -1784,6 +1855,8 @@
         session = { token: r.token, profile: r.profile };
         employees = [{ ...r.profile }];
         pwEl.value = '';
+        codeEl.value = '';
+        document.getElementById('login-code-box').classList.add('hidden');
         saveState();
         closeLoginModal();
         renderAll();
@@ -2347,7 +2420,8 @@
         }
       }
 
-      function refreshGps(silent, onSuccess, onFail) {
+      // fresh = ห้ามใช้ตำแหน่งที่เครื่องจำไว้ ต้องอ่านใหม่จริง
+      function refreshGps(silent, onSuccess, onFail, fresh) {
         if (!('geolocation' in navigator)) {
           gpsStatusState = 'error';
           gpsErrorMsg = 'อุปกรณ์นี้ไม่รองรับการดึงพิกัด GPS';
@@ -2391,7 +2465,7 @@
             if (!silent) showToast(gpsErrorMsg, 'warning');
             if (typeof onFail === 'function') onFail();
           },
-          { enableHighAccuracy: true, timeout: 20000, maximumAge: 15000 }
+          { enableHighAccuracy: true, timeout: 20000, maximumAge: fresh ? 0 : 15000 }
         );
       }
 
@@ -2428,8 +2502,17 @@
       //  เพราะ GPS ถูกดึงไว้ตอนเปิดหน้าเว็บ ซึ่งนานเกิน 5 นาทีแล้ว)
       // คืนค่า true = กำลังจัดการให้อยู่ ผู้เรียกให้หยุดรอ
       let gpsWaitingForScan = false;
+      // อ่านตำแหน่งใหม่แล้วอาจผ่านหรือไม่  ค่าที่ไม่แม่นหรืออยู่นอกรัศมีซึ่งเพิ่งอ่านมา ถือเป็นผลจริง ไม่อ่านวนซ้ำ
+      const GPS_RECHECK_MS = 10000;
+      function gpsWorthRecheck(gpsCheck) {
+        if (!gpsCheck) return false;
+        if (gpsCheck.code === 'stale_gps' || gpsCheck.code === 'no_user_gps') return true;
+        return (gpsCheck.code === 'low_accuracy' || gpsCheck.code === 'out_of_range') &&
+          Boolean(currentGps) && Date.now() - (currentGps.updatedAt || 0) > GPS_RECHECK_MS;
+      }
+
       function waitForGpsThen(gpsCheck, retryFn, onFail) {
-        if (!gpsCheck || (gpsCheck.code !== 'stale_gps' && gpsCheck.code !== 'no_user_gps')) return false;
+        if (!gpsWorthRecheck(gpsCheck) && !gpsWaitingForScan) return false;
         if (gpsWaitingForScan) {
           showToast('กำลังหาตำแหน่ง GPS กรุณาถือมือถือนิ่งๆ สักครู่', 'info');
           return true;
@@ -2450,7 +2533,7 @@
         }, () => {
           gpsWaitingForScan = false;
           onFail(checkGpsEligibility());
-        });
+        }, gpsCheck.code === 'low_accuracy' || gpsCheck.code === 'out_of_range');
         return true;
       }
 
@@ -2809,6 +2892,7 @@
           accuracy: currentGps ? Math.round(currentGps.accuracy || 0) : '',
           photoBase64: photoDataUrl || '',
           inReason: ctx.inReason || '',
+          expect: ctx.actionType,   // ระบบกลางจะไม่เปลี่ยน "เข้า" เป็น "ออก" เองเมื่อส่งซ้ำ
           pdpa: pdpaPayload()
         });
         isSubmittingAttendance = false;
@@ -2857,6 +2941,31 @@
           return;
         }
 
+        if (r.alreadyIn) {
+          // เคยบันทึกเข้าไปแล้ว (เช่น เน็ตหลุดก่อนได้คำตอบ): แสดงเวลาที่บันทึกไว้จริง
+          let log = logs.find((l) => l.empId === emp.id && l.date === r.date);
+          if (!log) {
+            log = { logId: `${r.date}_${emp.id}`, empId: emp.id, date: r.date, checkOut: '', dayOff: isDayOffLocal(r.date) };
+            logs.push(log);
+          }
+          Object.assign(log, { checkIn: r.checkIn, statusIn: r.statusIn, inReason: r.inReason || '', review: r.review || '' });
+          playBeep(false);
+          showScanFeedback({
+            title: emp.name,
+            meta: r.message,
+            time: `${r.checkIn} น.`,
+            typeLabel: 'ลงเวลาเข้างานไว้แล้ว',
+            badge: `บันทึกเข้าแล้ว ${r.checkIn} น.`,
+            tone: 'info',
+            photo: ''
+          });
+          setSyncBadge('ok', `บันทึกเข้าไว้แล้ว (${r.checkIn} น.)`);
+          showToast(r.message, 'info');
+          renderAll();
+          fetchFromGoogleSheet(true);
+          return;
+        }
+
         if (serverWantsPhoto(r, photoDataUrl)) {
           showScanFeedback({
             title: 'ยังไม่ได้บันทึก กรุณาถ่ายรูปยืนยันตัวตน',
@@ -2892,7 +3001,7 @@
             finalizeAttendance(Object.assign({}, ctx, { inReason: reason, actionType: reason === 'forgot_out' ? 'out' : 'in' }), photoDataUrl);
           });
         }
-        if (r.done || r.duplicate) fetchFromGoogleSheet(true);
+        if (r.done || r.duplicate || r.refresh) fetchFromGoogleSheet(true);
       }
 
       function showScanFeedback(info) {
@@ -2992,7 +3101,8 @@
       }
 
       async function loadAdminData(silent) {
-        const r = await api({ type: 'admin_data', pin: sessionAdminPin });
+        const from = kpiMode === 'custom' ? kpiRange().from : '';
+        const r = await api({ type: 'admin_data', pin: sessionAdminPin, since: from });
         if (r && r.ok) {
           applyServerConfig(r.config);
           holidays = r.holidays || [];
@@ -3189,8 +3299,10 @@
         // ระบบยังตรวจ GPS ซ้ำตอนสแกนบัตรได้ใน initiateAttendance/initiateOuting
         const gpsCheck = checkGpsEligibility();
         if (!gpsCheck.allowed) {
-          if (gpsCheck.code === 'stale_gps' || gpsCheck.code === 'no_user_gps') {
-            refreshGps(true);
+          if (gpsCheck.code !== 'no_coop_pin') {
+            // อ่านไม่แม่นหรืออยู่นอกรัศมี: เปิดกล้องได้ แต่ยังบันทึกไม่ได้จนกว่าตำแหน่งใหม่จะผ่าน
+            refreshGps(true, null, null, true);
+            if (gpsCheck.code === 'low_accuracy' || gpsCheck.code === 'out_of_range') showToast('ตำแหน่งล่าสุดยังไม่ผ่าน ระบบกำลังอ่าน GPS ใหม่ให้ ส่องบัตรได้เลย', 'info');
           } else {
             showToast(gpsCheck.reason, 'error');
             return;
@@ -3313,8 +3425,10 @@
         // ระบบยังตรวจ GPS ซ้ำตอนสแกนบัตรได้ใน initiateAttendance/initiateOuting
         const gpsCheck = checkGpsEligibility();
         if (!gpsCheck.allowed) {
-          if (gpsCheck.code === 'stale_gps' || gpsCheck.code === 'no_user_gps') {
-            refreshGps(true);
+          if (gpsCheck.code !== 'no_coop_pin') {
+            // อ่านไม่แม่นหรืออยู่นอกรัศมี: เปิดกล้องได้ แต่ยังบันทึกไม่ได้จนกว่าตำแหน่งใหม่จะผ่าน
+            refreshGps(true, null, null, true);
+            if (gpsCheck.code === 'low_accuracy' || gpsCheck.code === 'out_of_range') showToast('ตำแหน่งล่าสุดยังไม่ผ่าน ระบบกำลังอ่าน GPS ใหม่ให้ ส่องบัตรได้เลย', 'info');
           } else {
             showToast(gpsCheck.reason, 'error');
             return;
@@ -3369,13 +3483,55 @@
       }
 
       // ==================== KPI CALCULATIONS ====================
+      // ช่วงวันที่ที่กำลังดู: รอบประเมินมาจากระบบกลาง พนักงานและผู้ดูแลจึงได้คะแนนเท่ากัน
+      let kpiMode = 'round';
+      let kpiFormDirty = false;   // ผู้ดูแลแก้รอบ/เกณฑ์แล้วแต่ยังไม่ได้บันทึก
+
+      function kpiRange() {
+        const now = new Date();
+        const c = gpsConfig.serverConfig || {};
+        if (kpiMode === 'month') return { from: getLocalDateStr(new Date(now.getFullYear(), now.getMonth(), 1)), to: getLocalDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 0)) };
+        if (kpiMode === 'prev') return { from: getLocalDateStr(new Date(now.getFullYear(), now.getMonth() - 1, 1)), to: getLocalDateStr(new Date(now.getFullYear(), now.getMonth(), 0)) };
+        if (kpiMode === 'custom') {
+          const from = document.getElementById('kpi-from').value, to = document.getElementById('kpi-to').value;
+          if (from && to && from <= to) return { from, to };
+        }
+        if (c.kpiStart && c.kpiEnd) return { from: c.kpiStart, to: c.kpiEnd };
+        // ระบบกลางรุ่นเก่าส่งข้อมูลให้พนักงานแค่ 62 วัน ใช้ช่วงเดียวกันทั้งสองฝั่งไปก่อน
+        return { from: getLocalDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 62)), to: getLocalDateStr(now) };
+      }
+
+      function fillKpiForm() {
+        const c = gpsConfig.serverConfig || {};
+        if (kpiFormDirty || c.kpiStart === undefined) return;
+        document.getElementById('kpi-round-start').value = c.kpiStart;
+        document.getElementById('kpi-round-end').value = c.kpiEnd;
+        document.getElementById('penalty-late').value = c.kpiLate;
+        document.getElementById('penalty-early').value = c.kpiEarly;
+      }
+
       function getPenaltyConfig() {
-        const lateEl = document.getElementById('penalty-late');
-        const earlyEl = document.getElementById('penalty-early');
-        return {
-          latePenalty: Math.max(0, Number(lateEl ? lateEl.value : 3) || 0),
-          earlyPenalty: Math.max(0, Number(earlyEl ? earlyEl.value : 4) || 0)
+        const c = gpsConfig.serverConfig || {};
+        const useForm = isAdminUnlocked && (kpiFormDirty || c.kpiLate === undefined);
+        const val = (id, saved, def) => {
+          const v = useForm ? document.getElementById(id).value : saved;
+          return v === undefined || v === '' || Number.isNaN(Number(v)) ? def : Math.max(0, Number(v));
         };
+        return { latePenalty: val('penalty-late', c.kpiLate, 3), earlyPenalty: val('penalty-early', c.kpiEarly, 4) };
+      }
+
+      // วันทำงานที่ไม่มีบันทึกเลย นับจากวันแรกที่มีบันทึกในช่วงนั้นถึงเมื่อวาน (แสดงให้ผู้ดูแลตรวจ ไม่หักคะแนนเอง)
+      function countMissingDays(empLogs, to) {
+        const today = getLocalDateStr();
+        const have = new Set(empLogs.map((l) => l.date));
+        const p = [...have].sort()[0].split('-').map(Number);
+        let n = 0;
+        for (let i = 0; i < 800; i++) {
+          const day = getLocalDateStr(new Date(p[0], p[1] - 1, p[2] + i));
+          if (day > to || day >= today) break;
+          if (!have.has(day) && !isDayOffLocal(day)) n++;
+        }
+        return n;
       }
 
       function getBonusGrade(score) {
@@ -3387,8 +3543,11 @@
 
       function computeKpiSummary() {
         const { latePenalty, earlyPenalty } = getPenaltyConfig();
+        const { from, to } = kpiRange();
+        const inRange = (x) => x.date >= from && x.date <= to;
         return employees.map((emp) => {
-          const empLogs = logs.filter((l) => l.empId === emp.id);
+          const empLogs = logs.filter((l) => l.empId === emp.id && inRange(l));
+          const noData = !empLogs.length;   // ไม่มีบันทึกเลย = ยังให้คะแนนไม่ได้ ไม่ใช่ 100 คะแนน
           let onTimeCount = 0;
           let lateCount = 0;
           let totalLateMins = 0;
@@ -3411,7 +3570,7 @@
             }
             if (evIn.pending) pendingCount++;
             if (l.checkOut) {
-              const evOut = evaluateCheckOut(l.checkOut, l.dayOff);
+              const evOut = evaluateCheckOut(l.checkOut, l.dayOff, l);
               if (evOut.status === 'early') earlyCount++;
             }
           });
@@ -3419,7 +3578,7 @@
           const checkInTotal = onTimeCount + lateCount;
           const onTimePct = checkInTotal > 0 ? Math.round((onTimeCount / checkInTotal) * 100) : 100;
           const kpiScore = Math.max(0, Math.min(100, 100 - (lateCount * latePenalty) - (earlyCount * earlyPenalty)));
-          const empOutings = outings.filter((o) => o.empId === emp.id);
+          const empOutings = outings.filter((o) => o.empId === emp.id && inRange(o));
           const coopOutCount = empOutings.filter((o) => o.category === 'ปฏิบัติงานสหกรณ์').length;
           const personalOutList = empOutings.filter((o) => o.category !== 'ปฏิบัติงานสหกรณ์');
           const personalOutCount = personalOutList.length;
@@ -3439,6 +3598,8 @@
             personalOutCount,
             personalOutMins,
             onTimePct,
+            noData,
+            missingDays: noData ? 0 : countMissingDays(empLogs, to),
             kpiScore,
             gradeInfo: getBonusGrade(kpiScore)
           };
@@ -3508,7 +3669,7 @@
           if (ev.status === 'late') late++;
           else if (ev.status === 'normal') onTime++;
           else if (ev.status === 'leave' || ev.status === 'forgot') other++;
-          if (l.checkOut && evaluateCheckOut(l.checkOut, l.dayOff).status === 'early') early++;
+          if (l.checkOut && evaluateCheckOut(l.checkOut, l.dayOff, l).status === 'early') early++;
         });
 
         document.getElementById('today-checked-in').textContent = checkedIn;
@@ -3528,7 +3689,7 @@
         feedEl.innerHTML = [...todayLogs].reverse().map((l) => {
           const emp = empMap[l.empId] || { name: l.empId, dept: '-' };
           const evIn = evaluateCheckIn(l.checkIn, l.dayOff, l);
-          const evOut = evaluateCheckOut(l.checkOut, l.dayOff);
+          const evOut = evaluateCheckOut(l.checkOut, l.dayOff, l);
           const inBadge = l.checkIn
             ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold font-num ${inBadgeClass(evIn)}">เข้า ${escapeHtml(l.checkIn)}${evIn.status === 'leave' || evIn.status === 'forgot' ? ' • ' + escapeHtml(evIn.label) : ''}</span>`
             : (evIn.status === 'forgot' ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${inBadgeClass(evIn)}">${escapeHtml(evIn.label)}</span>` : '');
@@ -3553,6 +3714,20 @@
 
       function renderKpiSection() {
         const allStats = computeKpiSummary();
+        const range = kpiRange();
+        const pen = getPenaltyConfig();
+        const periodSel = document.getElementById('kpi-period');
+        // iPhone ซ่อนตัวเลือกด้วย CSS ไม่ได้ จึงเพิ่ม/ลบจริง (พนักงานไม่มีข้อมูลเก่ากว่ารอบ จึงไม่มีตัวเลือกนี้)
+        const customOpt = periodSel.querySelector('option[value="custom"]');
+        if (isAdminUnlocked && !customOpt) periodSel.add(new Option('เลือกวันที่เอง', 'custom'));
+        if (!isAdminUnlocked && customOpt) customOpt.remove();
+        periodSel.value = kpiMode;
+        document.querySelectorAll('.kpi-custom').forEach((el) => el.classList.toggle('hidden', kpiMode !== 'custom'));
+        document.getElementById('kpi-period-text').textContent =
+          `คิดจากวันที่ ${formatThaiDate(range.from)} ถึง ${formatThaiDate(range.to)} • สายหักครั้งละ ${pen.latePenalty} ออกก่อนหักครั้งละ ${pen.earlyPenalty} คะแนน`;
+        document.getElementById('kpi-save-note').textContent = kpiFormDirty
+          ? 'ยังไม่ได้บันทึก พนักงานยังเห็นรอบและเกณฑ์เดิม'
+          : 'พนักงานเห็นคะแนนตามรอบและเกณฑ์นี้ เว้นวันที่ว่างทั้งสองช่องเพื่อใช้ปีปฏิทิน (1 ม.ค. ถึง 31 ธ.ค.)';
         const empFilter = document.getElementById('kpi-emp-filter').value;
         const deptFilter = document.getElementById('kpi-dept-filter').value;
 
@@ -3561,7 +3736,8 @@
         if (empFilter && empFilter !== 'all') filtered = filtered.filter((s) => s.id === empFilter);
 
         const count = filtered.length;
-        const avgScore = count > 0 ? (filtered.reduce((acc, s) => acc + s.kpiScore, 0) / count) : 0;
+        const scored = filtered.filter((s) => !s.noData);
+        const avgScore = scored.length ? (scored.reduce((acc, s) => acc + s.kpiScore, 0) / scored.length) : 0;
         const totalOnTime = filtered.reduce((acc, s) => acc + s.onTimeCount, 0);
         const totalLate = filtered.reduce((acc, s) => acc + s.lateCount, 0);
         const totalLateMins = filtered.reduce((acc, s) => acc + s.totalLateMins, 0);
@@ -3574,9 +3750,9 @@
         const onTimePct = checkInTotal > 0 ? Math.round((totalOnTime / checkInTotal) * 100) : 100;
         const avgGrade = getBonusGrade(avgScore);
 
-        document.getElementById('kpi-card-score').textContent = avgScore.toFixed(1);
-        document.getElementById('kpi-card-grade').textContent = count > 0 ? `เกรด ${avgGrade.grade} — ${avgGrade.label}` : 'ไม่มีข้อมูล';
-        document.getElementById('kpi-card-ontime-pct').textContent = `${onTimePct}%`;
+        document.getElementById('kpi-card-score').textContent = scored.length ? avgScore.toFixed(1) : '-';
+        document.getElementById('kpi-card-grade').textContent = scored.length ? `เกรด ${avgGrade.grade} — ${avgGrade.label}` : (count > 0 ? 'ยังไม่มีบันทึกในช่วงนี้' : 'ไม่มีข้อมูล');
+        document.getElementById('kpi-card-ontime-pct').textContent = checkInTotal > 0 ? `${onTimePct}%` : '-';
         document.getElementById('kpi-card-late-count').textContent = totalLate;
         document.getElementById('kpi-card-late-mins').textContent = `รวม ${fmtMins(totalLateMins)}`;
         document.getElementById('kpi-card-other').textContent = `ลา/ราชการ ${totalLeave} • ลืมสแกน ${totalForgot}` + (totalPending ? ` • รอตรวจ ${totalPending}` : '');
@@ -3585,7 +3761,7 @@
 
         const tbody = document.getElementById('kpi-table-body');
         if (!filtered.length) {
-          tbody.innerHTML = '<tr><td colspan="12" class="px-4 py-8 text-center text-slate-400">ไม่พบข้อมูลตามเงื่อนไขที่เลือก</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="13" class="px-4 py-8 text-center text-slate-400">ไม่พบข้อมูลตามเงื่อนไขที่เลือก</td></tr>';
         } else {
           tbody.innerHTML = filtered.map((s) => `
             <tr class="hover:bg-slate-50 transition-colors">
@@ -3595,15 +3771,16 @@
               </td>
               <td class="px-4 py-3 text-slate-600 text-xs">${escapeHtml(s.dept)}</td>
               <td class="px-4 py-3 text-center font-num">${s.totalDays}</td>
-              <td class="px-4 py-3 text-center font-num text-emerald-700 font-semibold">${s.onTimeCount} (${s.onTimePct}%)</td>
+              <td class="px-4 py-3 text-center font-num text-emerald-700 font-semibold">${s.onTimeCount}${s.noData ? '' : ` (${s.onTimePct}%)`}</td>
               <td class="px-4 py-3 text-center font-num ${s.lateCount > 0 ? 'text-amber-600 font-semibold' : 'text-slate-400'}">${s.lateCount} ครั้ง</td>
               <td class="px-4 py-3 text-center font-num ${s.earlyCount > 0 ? 'text-rose-600 font-semibold' : 'text-slate-400'}">${s.earlyCount} ครั้ง</td>
               <td class="px-4 py-3 text-center font-num text-xs ${s.leaveCount + s.forgotCount > 0 ? 'text-violet-700 font-semibold' : 'text-slate-400'}">${s.leaveCount} • ${s.forgotCount}${s.pendingCount ? ` <span class="text-amber-600">(รอตรวจ ${s.pendingCount})</span>` : ''}</td>
+              <td class="px-4 py-3 text-center font-num text-xs ${s.missingDays ? 'text-rose-600 font-semibold' : 'text-slate-400'}">${s.noData ? '-' : `${s.missingDays} วัน`}</td>
               <td class="px-4 py-3 text-center font-num text-sky-700 text-xs font-semibold">${s.coopOutCount} ครั้ง</td>
               <td class="px-4 py-3 text-center font-num text-xs ${s.personalOutCount > 0 ? 'text-rose-600 font-semibold' : 'text-slate-400'}">${s.personalOutCount} ครั้ง (${fmtMins(s.personalOutMins)})</td>
-              <td class="px-4 py-3 text-center font-num font-bold text-slate-900">${s.kpiScore}</td>
+              <td class="px-4 py-3 text-center font-num font-bold text-slate-900">${s.noData ? '-' : s.kpiScore}</td>
               <td class="px-4 py-3 text-center">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${s.gradeInfo.badgeClass}">เกรด ${s.gradeInfo.grade}</span>
+                ${s.noData ? '<span class="text-xs text-slate-400">ไม่มีบันทึก</span>' : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${s.gradeInfo.badgeClass}">เกรด ${s.gradeInfo.grade}</span>`}
               </td>
             </tr>
           `).join('');
@@ -3620,7 +3797,7 @@
             labels,
             datasets: [{
               label: 'คะแนน KPI (เต็ม 100)',
-              data: filtered.map((s) => s.kpiScore),
+              data: filtered.map((s) => (s.noData ? null : s.kpiScore)),
               backgroundColor: filtered.map((s) => s.gradeInfo.color),
               borderRadius: 8,
               maxBarThickness: 44
@@ -3670,7 +3847,7 @@
           if (dateVal && l.date !== dateVal) return false;
 
           const evIn = evaluateCheckIn(l.checkIn, l.dayOff, l);
-          const evOut = evaluateCheckOut(l.checkOut, l.dayOff);
+          const evOut = evaluateCheckOut(l.checkOut, l.dayOff, l);
           if (statusVal === 'late' && evIn.status !== 'late') return false;
           if (statusVal === 'early' && evOut.status !== 'early') return false;
           if (statusVal === 'normal' && (evIn.status !== 'normal' || evOut.status === 'early')) return false;
@@ -3690,7 +3867,7 @@
         tbody.innerHTML = filtered.map((l) => {
           const emp = empMap[l.empId] || { name: l.empId, dept: '-' };
           const evIn = evaluateCheckIn(l.checkIn, l.dayOff, l);
-          const evOut = evaluateCheckOut(l.checkOut, l.dayOff);
+          const evOut = evaluateCheckOut(l.checkOut, l.dayOff, l);
 
           const inStatusHtml = evIn.status === 'none'
             ? '<span class="text-slate-400 text-xs">-</span>'
@@ -3770,7 +3947,7 @@
                 <div class="flex items-center gap-2">
                   <button type="button" data-edit-emp="${escapeHtml(emp.id)}" class="edit-emp-btn text-xs font-semibold text-emerald-700 hover:underline">แก้ไข</button>
                   <button type="button" data-delete-emp="${escapeHtml(emp.id)}" class="delete-emp-btn text-xs font-semibold text-rose-600 hover:underline">ลบ</button>
-                  <button type="button" data-reset-emp="${escapeHtml(emp.id)}" class="reset-emp-btn text-xs font-semibold text-amber-700 hover:underline">รีเซ็ตเครื่อง/รหัสผ่าน</button>
+                  <button type="button" data-reset-emp="${escapeHtml(emp.id)}" class="reset-emp-btn text-xs font-semibold text-amber-700 hover:underline">${emp.hasPassword || emp.deviceBound ? 'รีเซ็ตเครื่อง/รหัสผ่าน' : 'ออกรหัสเข้าครั้งแรก'}</button>
                 </div>
                 <a href="${qrUrl}" download="QR_${escapeHtml(emp.id)}.gif" class="text-xs font-semibold text-slate-700 hover:text-slate-900 px-2.5 py-1 rounded-lg bg-white border border-slate-200">
                   ดาวน์โหลด QR
@@ -3802,7 +3979,7 @@
         const scoreLabel = document.getElementById('kpi-card-score-label');
         if (scoreLabel) scoreLabel.textContent = isAdminUnlocked ? 'คะแนน KPI เฉลี่ย' : 'คะแนน KPI ของฉัน';
         const tableHint = document.getElementById('kpi-table-hint');
-        if (tableHint) tableHint.textContent = isAdminUnlocked ? 'คลิกที่ชื่อเจ้าหน้าที่เพื่อเจาะจงดูข้อมูลรายคน' : 'สรุปคะแนนของคุณตามช่วงข้อมูลที่บันทึกไว้';
+        if (tableHint) tableHint.textContent = isAdminUnlocked ? 'คลิกที่ชื่อเจ้าหน้าที่เพื่อเจาะจงดูข้อมูลรายคน' : 'สรุปคะแนนของคุณตามช่วงที่เลือกด้านบน';
         // v3: สแกนกล้องเป็นการลงเวลาของตัวเองเสมอ ผู้ดูแลบันทึกแทนผ่านช่องกรอกรหัสเท่านั้น
         document.querySelectorAll('.scan-mode-btn').forEach((b) => {
           if (b.dataset.scanMode !== 'auto') b.classList.add('hidden');
@@ -3992,7 +4169,7 @@
           return [
             l.date, l.empId, emp.name, emp.dept,
             l.checkIn || '-', evaluateCheckIn(l.checkIn, l.dayOff, l).label,
-            l.checkOut || '-', evaluateCheckOut(l.checkOut, l.dayOff).label,
+            l.checkOut || '-', evaluateCheckOut(l.checkOut, l.dayOff, l).label,
             l.review || '-', l.note || '-',
             l.photoUrl || '-'
           ];
@@ -4003,11 +4180,12 @@
 
       function exportKpiCsv() {
         const stats = computeKpiSummary();
-        const header = ['รหัสพนักงาน', 'ชื่อ-สกุล', 'แผนก', 'วันทำงานที่บันทึก', 'ตรงเวลา (ครั้ง)', 'อัตราตรงเวลา (%)', 'เข้าสาย (ครั้ง)', 'รวมนาทีสาย', 'ออกก่อนเวลา (ครั้ง)', 'ลา/ราชการ (ครั้ง)', 'ลืมสแกนเข้า (ครั้ง)', 'คะแนน KPI', 'เกรดโบนัส'];
+        const { from, to } = kpiRange();
+        const header = ['รหัสพนักงาน', 'ชื่อ-สกุล', 'แผนก', 'วันทำงานที่บันทึก', 'ตรงเวลา (ครั้ง)', 'อัตราตรงเวลา (%)', 'เข้าสาย (ครั้ง)', 'รวมนาทีสาย', 'ออกก่อนเวลา (ครั้ง)', 'ลา/ราชการ (ครั้ง)', 'ลืมสแกนเข้า (ครั้ง)', 'วันทำงานที่ไม่มีบันทึก', 'คะแนน KPI', 'เกรดโบนัส', 'คิดตั้งแต่วันที่', 'ถึงวันที่'];
         const rows = stats.map((s) => [
           s.id, s.name, s.dept, s.totalDays, s.onTimeCount, s.onTimePct,
-          s.lateCount, s.totalLateMins, s.earlyCount, s.leaveCount, s.forgotCount, s.kpiScore,
-          `${s.gradeInfo.grade} (${s.gradeInfo.label})`
+          s.lateCount, s.totalLateMins, s.earlyCount, s.leaveCount, s.forgotCount, s.noData ? '-' : s.missingDays, s.noData ? '-' : s.kpiScore,
+          s.noData ? 'ไม่มีบันทึกในช่วงนี้' : `${s.gradeInfo.grade} (${s.gradeInfo.label})`, from, to
         ]);
         downloadCsv(`รายงานKPIโบนัส_สกป_ชุมพลบุรี_${getLocalDateStr()}.csv`, [header, ...rows]);
         showToast('ส่งออกไฟล์รายงาน KPI รายบุคคล (CSV) เรียบร้อยแล้ว', 'success');
@@ -4361,6 +4539,9 @@
           if (isAdminUnlocked) {
             isAdminUnlocked = false;
             sessionAdminPin = '';
+            kpiFormDirty = false;
+            kpiMode = 'round';
+            fillKpiForm();
             scanMode = 'auto';
             document.querySelectorAll('.scan-mode-btn').forEach((b) => {
               const active = b.dataset.scanMode === 'auto';
@@ -4420,8 +4601,50 @@
         // KPI Filters
         document.getElementById('kpi-emp-filter').addEventListener('change', renderKpiSection);
         document.getElementById('kpi-dept-filter').addEventListener('change', renderKpiSection);
-        document.getElementById('penalty-late').addEventListener('input', renderKpiSection);
-        document.getElementById('penalty-early').addEventListener('input', renderKpiSection);
+        ['penalty-late', 'penalty-early', 'kpi-round-start', 'kpi-round-end'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', () => { kpiFormDirty = true; renderKpiSection(); });
+        });
+        document.getElementById('kpi-period').addEventListener('change', (e) => {
+          const cur = kpiRange();
+          kpiMode = e.target.value;
+          if (kpiMode === 'custom' && !document.getElementById('kpi-from').value) {
+            document.getElementById('kpi-from').value = cur.from;
+            document.getElementById('kpi-to').value = cur.to;
+          }
+          renderKpiSection();
+        });
+        ['kpi-from', 'kpi-to'].forEach((id) => document.getElementById(id).addEventListener('change', () => {
+          const from = document.getElementById('kpi-from').value, to = document.getElementById('kpi-to').value;
+          if (!from || !to) return;
+          if (from > to) { showToast('วันเริ่มต้องไม่เกินวันสิ้นสุด', 'warning'); return; }
+          renderKpiSection();
+          if (isAdminUnlocked) loadAdminData(true);   // ช่วงที่เลือกอาจเก่ากว่าข้อมูลที่โหลดไว้
+        }));
+        document.getElementById('btn-save-kpi').addEventListener('click', async () => {
+          const btn = document.getElementById('btn-save-kpi');
+          const val = (id) => document.getElementById(id).value.trim();
+          const c = gpsConfig.serverConfig || {};
+          // ยังใช้ปีปฏิทินอยู่และไม่ได้แก้วันที่: ส่งค่าว่าง รอบจะเปลี่ยนปีให้เองทุก 1 ม.ค.
+          const keepYear = !c.kpiCustom && val('kpi-round-start') === c.kpiStart && val('kpi-round-end') === c.kpiEnd;
+          btn.disabled = true;
+          const r = await api({
+            type: 'admin_set_config',
+            pin: sessionAdminPin,
+            config: { kpiStart: keepYear ? '' : val('kpi-round-start'), kpiEnd: keepYear ? '' : val('kpi-round-end'), kpiLate: val('penalty-late'), kpiEarly: val('penalty-early') }
+          });
+          btn.disabled = false;
+          if (!r.ok) { showToast(r.message || 'บันทึกไม่สำเร็จ', 'error'); return; }
+          if (!r.config || r.config.kpiStart === undefined) {
+            showToast('ยังไม่ได้บันทึก ระบบกลาง (Apps Script) ยังเป็นรุ่นเก่า กรุณา Deploy Code.gs ตัวใหม่ก่อน', 'error');
+            return;
+          }
+          kpiFormDirty = false;
+          kpiMode = 'round';
+          applyServerConfig(r.config);
+          renderKpiSection();
+          loadAdminData(true);
+          showToast('บันทึกรอบประเมินและเกณฑ์แล้ว ใช้กับทุกคน', 'success');
+        });
         document.getElementById('btn-export-kpi-csv').addEventListener('click', exportKpiCsv);
 
         document.getElementById('kpi-table-body').addEventListener('click', (e) => {
@@ -4528,6 +4751,7 @@
             showToast(r.message || 'บันทึกไม่สำเร็จ', 'error');
             return;
           }
+          if (r.firstCode) showFirstCode(newId, newName, r);
           showToast(origId ? `อัปเดตข้อมูล ${newName} (${newId}) แล้ว` : `เพิ่มพนักงาน ${newName} (${newId}) แล้ว ให้พนักงานเข้าสู่ระบบและตั้งรหัสผ่านบนมือถือของตัวเอง`, 'success');
           resetEmpForm();
           loadAdminData(true);
@@ -4556,11 +4780,12 @@
             const empId = resetBtn.dataset.resetEmp;
             const emp = employees.find((item) => item.id === empId);
             openConfirmModal(
-              'รีเซ็ตเครื่อง/รหัสผ่าน',
-              `ล้างการผูกมือถือและรหัสผ่านของ ${emp ? emp.name : empId} ใช่หรือไม่? พนักงานจะต้องเข้าสู่ระบบบนมือถือของตัวเองและตั้งรหัสผ่านใหม่ (ควรให้ทำทันทีต่อหน้าผู้ดูแล)`,
+              emp && !emp.hasPassword && !emp.deviceBound ? 'ออกรหัสเข้าใช้ครั้งแรก' : 'รีเซ็ตเครื่อง/รหัสผ่าน',
+              emp && !emp.hasPassword && !emp.deviceBound ? `ออกรหัส 6 หลักให้ ${emp.name} ใช้เข้าสู่ระบบครั้งแรก ใช่หรือไม่? รหัสเดิม (ถ้ามี) จะใช้ไม่ได้` : `ล้างการผูกมือถือและรหัสผ่านของ ${emp ? emp.name : empId} ใช่หรือไม่? ระบบจะออกรหัสเข้าใช้ครั้งแรก 6 หลัก ให้พนักงานใช้ตั้งรหัสผ่านใหม่บนมือถือของตัวเอง`,
               async () => {
                 const r = await api({ type: 'admin_reset_device', pin: sessionAdminPin, empId });
-                showToast(r.message || (r.ok ? 'รีเซ็ตแล้ว' : 'รีเซ็ตไม่สำเร็จ'), r.ok ? 'success' : 'error');
+                if (r.firstCode) showFirstCode(empId, emp ? emp.name : empId, r);
+                showToast(r.firstCode ? 'รีเซ็ตแล้ว' : (r.message || (r.ok ? 'รีเซ็ตแล้ว' : 'รีเซ็ตไม่สำเร็จ')), r.ok ? 'success' : 'error');
                 if (r.ok) loadAdminData(true);
               }
             );
@@ -4585,12 +4810,31 @@
 
         document.getElementById('btn-print-badges').addEventListener('click', () => window.print());
 
+        document.getElementById('first-code-close').addEventListener('click', () => {
+          document.getElementById('first-code-modal').classList.add('hidden');
+          document.getElementById('first-code-value').textContent = '';
+        });
+        document.getElementById('first-code-copy').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(document.getElementById('first-code-value').textContent);
+            showToast('คัดลอกรหัสแล้ว', 'success');
+          } catch (e) { showToast('คัดลอกไม่ได้ กรุณาจดตามที่เห็น', 'warning'); }
+        });
+
         document.getElementById('confirm-modal-cancel').addEventListener('click', closeConfirmModal);
         document.getElementById('confirm-modal-ok').addEventListener('click', () => {
           const fn = pendingConfirmAction;
           closeConfirmModal();
           if (typeof fn === 'function') fn();
         });
+      }
+
+      function showFirstCode(empId, name, r) {
+        document.getElementById('first-code-name').textContent = `ของ ${name} (${empId})`;
+        document.getElementById('first-code-value').textContent = r.firstCode;
+        document.getElementById('first-code-note').textContent =
+          `บอกรหัสนี้กับเจ้าของบัญชีเท่านั้น ใช้ได้ครั้งเดียว ภายใน ${r.firstCodeDays || 7} วัน ปิดหน้าต่างแล้วดูซ้ำไม่ได้ ถ้าลืมให้กดออกรหัสใหม่`;
+        document.getElementById('first-code-modal').classList.remove('hidden');
       }
 
       function resetEmpForm() {
