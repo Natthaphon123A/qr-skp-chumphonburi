@@ -5,7 +5,8 @@
 //    ADMIN_PIN            (จำเป็น) PIN ผู้ดูแล อย่างน้อย 6 หลัก  ถ้าไม่ตั้ง เมนูผู้ดูแลจะใช้ไม่ได้
 //    ค่าอื่นเปลี่ยนได้จากหน้าเว็บ (ตั้งค่าระบบ) หรือใส่เองที่นี่:
 //    COOP_LAT, COOP_LNG, GEO_RADIUS_M, GEO_MAX_ACCURACY_M, GEO_ENFORCED, PHOTO_REQUIRED,
-//    WORK_START, WORK_END, AFTERNOON_START, SCAN_OPEN, SCAN_CLOSE, CHECKOUT_CLOSE, OUTING_START, OUTING_END
+//    WORK_START, WORK_END, AFTERNOON_START, SCAN_OPEN, SCAN_CLOSE, CHECKOUT_CLOSE, OUTING_START, OUTING_END,
+//    KPI_START, KPI_END, KPI_LATE, KPI_EARLY
 //  วันหยุดนักขัตฤกษ์: ใส่วันที่ (เช่น 2026-12-07) ในคอลัมน์ A ของชีต "วันหยุด" (ระบบสร้างให้เอง)
 // =====================================================================
 
@@ -55,7 +56,11 @@ const DEFAULTS = {
   SCAN_CLOSE: '22:00',      // หลังเวลานี้สแกน "เข้า" ไม่ได้
   CHECKOUT_CLOSE: '23:59',  // สแกน "ออก" ได้ถึงเวลานี้ (สำหรับคนอยู่ OT ดึก)
   OUTING_START: '08:00',
-  OUTING_END: '16:30'
+  OUTING_END: '16:30',
+  KPI_START: '',            // รอบประเมิน KPI (yyyy-MM-dd) ว่างทั้งคู่ = ปีปฏิทินปัจจุบัน
+  KPI_END: '',
+  KPI_LATE: '3',            // หักกี่คะแนนต่อการมาสาย 1 ครั้ง
+  KPI_EARLY: '4'            // หักกี่คะแนนต่อการออกก่อนเวลา 1 ครั้ง
 };
 const CONFIG_KEYS = Object.keys(DEFAULTS);
 const MIN_CHECKOUT_GAP_MINS = 30;
@@ -65,6 +70,9 @@ const MIN_PASSWORD_LEN = 6;
 const MIN_PIN_LEN = 6;
 const MAX_FAILS = 5;
 const LOCKOUT_SEC = 15 * 60;
+const MAX_FAILS_NEW_DEVICES = 10;  // PIN ผิดรวมกันทุกเครื่องที่ยังไม่เคยเข้าเมนูผู้ดูแล (เครื่องที่เคยเข้าได้ไม่ถูกล็อกตาม)
+const MAX_ADMIN_DEVICES = 10;      // จำเครื่องผู้ดูแลที่เคยใส่ PIN ถูกไว้กี่เครื่อง
+const FIRST_CODE_DAYS = 7;         // รหัสเข้าใช้ครั้งแรกที่ผู้ดูแลออกให้ ใช้ได้กี่วัน
 const DEVICE_SELF_MOVE_DAYS = 7;   // พนักงานย้ายมือถือ/เบราว์เซอร์เองได้ 1 ครั้งต่อ 7 วัน (ใช้รหัสผ่าน)
 
 // คอลัมน์ (เริ่มที่ 1)
@@ -152,6 +160,7 @@ function getConfig() {
     const v = props.getProperty(k);
     c[k] = (v === null || v === '') ? DEFAULTS[k] : String(v);
   });
+  const kpi = kpiPeriod(c.KPI_START, c.KPI_END);
   return {
     coopLat: Number(c.COOP_LAT),
     coopLng: Number(c.COOP_LNG),
@@ -169,11 +178,27 @@ function getConfig() {
     outingEnd: c.OUTING_END,
     minCheckoutGapMins: MIN_CHECKOUT_GAP_MINS,
     minOutingReturnMins: MIN_OUTING_RETURN_MINS,
+    kpiStart: kpi.start,
+    kpiEnd: kpi.end,
+    kpiCustom: kpi.custom,
+    kpiLate: Number(c.KPI_LATE),
+    kpiEarly: Number(c.KPI_EARLY),
     pdpaVersion: PDPA_VERSION,
     lineEnabled: Boolean(props.getProperty('LINE_KEY'))
   };
 }
 function publicConfig() { return getConfig(); }
+
+function validDateStr(v) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) && Number(v.slice(5, 7)) >= 1 && Number(v.slice(5, 7)) <= 12 &&
+    Number(v.slice(8)) >= 1 && shiftDate(v, 0) === v;
+}
+// รอบประเมิน KPI: ทุกคน (พนักงานและผู้ดูแล) คิดคะแนนจากช่วงวันเดียวกัน
+function kpiPeriod(start, end) {
+  if (validDateStr(start) && validDateStr(end) && start <= end) return { start, end, custom: true };
+  const y = todayStr().slice(0, 4);
+  return { start: y + '-01-01', end: y + '-12-31', custom: false };
+}
 
 // =====================================================================
 //  ชีต
@@ -281,10 +306,10 @@ function hashPassword(password, salt) {
 }
 function newSecret() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); }
 
-function checkLockout(key) {
+function checkLockout(key, max, message) {
   const c = CacheService.getScriptCache();
   const n = Number(c.get('fail:' + key) || 0);
-  if (n >= MAX_FAILS) fail('ใส่รหัสผิดเกิน ' + MAX_FAILS + ' ครั้ง ระบบล็อกไว้ 15 นาที กรุณารอแล้วลองใหม่');
+  if (n >= (max || MAX_FAILS)) fail(message || 'ใส่รหัสผิดเกิน ' + MAX_FAILS + ' ครั้ง ระบบล็อกไว้ 15 นาที กรุณารอแล้วลองใหม่');
 }
 function recordFail(key) {
   const c = CacheService.getScriptCache();
@@ -297,13 +322,53 @@ function clearFails(key) { CacheService.getScriptCache().remove('fail:' + key); 
 function requireAdmin(d) {
   const saved = String(PropertiesService.getScriptProperties().getProperty('ADMIN_PIN') || '').trim();
   if (!saved) fail('ยังไม่ได้ตั้งรหัส ADMIN_PIN ใน Apps Script (Project Settings > Script properties)');
-  checkLockout('pin');
-  if (String(d.pin || '').trim() !== saved) {
-    const left = recordFail('pin');
-    fail(left > 0 ? 'รหัส PIN ผู้ดูแลไม่ถูกต้อง (เหลือ ' + left + ' ครั้ง)' : 'ใส่ PIN ผิดเกิน ' + MAX_FAILS + ' ครั้ง ระบบล็อกไว้ 15 นาที');
+  // นับ PIN ผิดแยกรายเครื่อง คนอื่นใส่ผิดจึงไม่ทำให้เครื่องของผู้ดูแลถูกล็อก
+  // เครื่องที่ยังไม่เคยเข้าได้ มียอดรวมกันอีกชั้น กันคนเปลี่ยนรหัสเครื่องไปเรื่อยๆ เพื่อเดา PIN
+  const dev = validDeviceId(d.deviceId) ? sha256Hex(String(d.deviceId)).slice(0, 16) : '';
+  const known = Boolean(dev) && adminDevices().indexOf(dev) >= 0;
+  const own = 'pin:' + (dev || 'none');
+  checkLockout(own);
+  if (!known) {
+    checkLockout('pin:new', MAX_FAILS_NEW_DEVICES, 'มีการใส่ PIN ผิดหลายครั้งจากหลายเครื่อง ระบบพักการเข้าจากเครื่องใหม่ไว้ 15 นาที ' +
+      'กรุณาใช้เครื่องที่เคยเข้าเมนูผู้ดูแลแล้ว หรือรอแล้วลองใหม่');
   }
-  clearFails('pin');
+  if (String(d.pin || '').trim() !== saved) {
+    const left = recordFail(own);
+    if (!known) recordFail('pin:new');
+    fail(left > 0 ? 'รหัส PIN ผู้ดูแลไม่ถูกต้อง (เหลือ ' + left + ' ครั้ง)' : 'ใส่ PIN ผิดเกิน ' + MAX_FAILS + ' ครั้ง ระบบล็อกเครื่องนี้ไว้ 15 นาที');
+  }
+  clearFails(own);
+  if (dev && !known) saveAdminDevices([dev].concat(adminDevices()));
 }
+
+// เครื่องที่เคยใส่ PIN ถูก (เก็บเป็นรหัสย่อ อ่านกลับเป็นรหัสเครื่องไม่ได้)
+function adminDevices() {
+  return String(PropertiesService.getScriptProperties().getProperty('ADMIN_DEVICES') || '').split(',').filter(Boolean);
+}
+function saveAdminDevices(list) {
+  PropertiesService.getScriptProperties().setProperty('ADMIN_DEVICES', list.slice(0, MAX_ADMIN_DEVICES).join(','));
+}
+
+// รหัสผ่านพนักงานก็นับแยก: มือถือที่ผูกไว้แล้วไม่ถูกล็อกตามเครื่องอื่นที่มาเดารหัส
+function loginLockKey(emp, deviceId) {
+  return (emp.deviceId && emp.deviceId === String(deviceId || '').trim() ? 'login-own:' : 'login:') + emp.id;
+}
+
+// =====================================================================
+//  รหัสเข้าใช้ครั้งแรก: ผู้ดูแลออกให้ตอนเพิ่มพนักงานหรือกดรีเซ็ต
+//  กันคนอื่นชิงตั้งรหัสผ่านของบัญชีที่ยังไม่มีใครใช้  เก็บเฉพาะค่าที่เข้ารหัสแล้ว
+// =====================================================================
+function issueFirstCode(empId) {
+  const code = ('00000' + (parseInt(sha256Hex(newSecret()).slice(0, 12), 16) % 1000000)).slice(-6);
+  PropertiesService.getScriptProperties().setProperty('FIRSTCODE_' + empId, sha256Hex(empId + ':' + code) + '|' + Date.now());
+  return code;
+}
+function firstCodeState(empId, code) {
+  const p = String(PropertiesService.getScriptProperties().getProperty('FIRSTCODE_' + empId) || '').split('|');
+  if (!p[0] || Date.now() - Number(p[1]) > FIRST_CODE_DAYS * 86400000) return 'none';
+  return sha256Hex(empId + ':' + String(code || '').trim()) === p[0] ? 'ok' : 'wrong';
+}
+function clearFirstCode(empId) { PropertiesService.getScriptProperties().deleteProperty('FIRSTCODE_' + empId); }
 
 function validDeviceId(id) { return /^[A-Za-z0-9-]{12,80}$/.test(String(id || '')); }
 
@@ -335,12 +400,13 @@ function handleLogin(d) {
   const deviceId = String(d.deviceId || '').trim();
   if (!empId || !password) fail('กรุณากรอกรหัสพนักงานและรหัสผ่าน');
   if (!validDeviceId(deviceId)) fail('ไม่พบรหัสเครื่อง กรุณาโหลดหน้าเว็บใหม่');
-  checkLockout('login:' + empId);
 
   const res = withLock(() => {
     const { sh, rows } = loadEmployees();
     const emp = findEmp(rows, empId);
-    if (!emp) { recordFail('login:' + empId); fail('รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง'); }
+    if (!emp) { checkLockout('login:' + empId); recordFail('login:' + empId); fail('รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง'); }
+    const lockKey = loginLockKey(emp, deviceId);
+    checkLockout(lockKey);
 
     // มือถือเครื่องนี้ผูกกับคนอื่นอยู่หรือไม่
     for (let i = 0; i < rows.length; i++) {
@@ -355,11 +421,20 @@ function handleLogin(d) {
       // เข้าครั้งแรก: ตั้งรหัสผ่านของตัวเอง
       if (password.length < MIN_PASSWORD_LEN) fail('เข้าใช้ครั้งแรก กรุณาตั้งรหัสผ่านอย่างน้อย ' + MIN_PASSWORD_LEN + ' ตัว', { firstTime: true });
       if (emp.deviceId && emp.deviceId !== deviceId) fail('บัญชีนี้ผูกกับมือถือเครื่องอื่นแล้ว กรุณาแจ้งผู้ดูแลให้กด “รีเซ็ตเครื่อง/รหัสผ่าน”');
+      if (!emp.deviceId) {
+        const st = firstCodeState(emp.id, d.firstCode);
+        if (st === 'none') fail('บัญชีนี้ยังไม่ได้ตั้งรหัสผ่าน กรุณาขอรหัสเข้าใช้ครั้งแรก (6 หลัก) จากผู้ดูแล', { needCode: true });
+        if (!String(d.firstCode || '').trim()) fail('กรุณาใส่รหัสเข้าใช้ครั้งแรก (6 หลัก) ที่ได้จากผู้ดูแล', { needCode: true });
+        if (st !== 'ok') {
+          const left = recordFail(lockKey);
+          fail(left > 0 ? 'รหัสเข้าใช้ครั้งแรกไม่ถูกต้อง (เหลือ ' + left + ' ครั้ง)' : 'ใส่รหัสผิดเกิน ' + MAX_FAILS + ' ครั้ง ระบบล็อกไว้ 15 นาที', { needCode: true });
+        }
+      }
       emp.salt = newSecret().slice(0, 16);
       emp.pwHash = hashPassword(password, emp.salt);
       firstTime = true;
     } else if (hashPassword(password, emp.salt) !== emp.pwHash) {
-      const left = recordFail('login:' + empId);
+      const left = recordFail(lockKey);
       fail(left > 0 ? 'รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง (เหลือ ' + left + ' ครั้ง)' : 'ใส่รหัสผิดเกิน ' + MAX_FAILS + ' ครั้ง ระบบล็อกไว้ 15 นาที');
     }
     // รหัสผ่านถูก แต่มาจากมือถือ/เบราว์เซอร์ใหม่ (เช่น เปลี่ยนจาก Samsung Internet เป็น Chrome หรือเปลี่ยนมือถือ)
@@ -388,7 +463,8 @@ function handleLogin(d) {
         movedDevice = true;
       }
     }
-    clearFails('login:' + empId);
+    clearFails(lockKey);
+    if (firstTime) clearFirstCode(emp.id);
     const token = newSecret();
     const model = cleanModel(d.model) || (emp.deviceId === deviceId ? emp.model : '');
     const opened = cleanModel(d.browser);
@@ -415,9 +491,9 @@ function handleChangePassword(d) {
   const emp = requireEmployee(d);
   const cur = String(d.currentPassword || '');
   const next = String(d.newPassword || '');
-  checkLockout('login:' + emp.id);
+  checkLockout(loginLockKey(emp, d.deviceId));
   if (hashPassword(cur, emp.salt) !== emp.pwHash) {
-    recordFail('login:' + emp.id);
+    recordFail(loginLockKey(emp, d.deviceId));
     fail('รหัสผ่านเดิมไม่ถูกต้อง');
   }
   if (next.length < MIN_PASSWORD_LEN) fail('รหัสผ่านใหม่ต้องมีอย่างน้อย ' + MIN_PASSWORD_LEN + ' ตัว');
@@ -442,15 +518,17 @@ function fillModelIfEmpty(emp, d) {
   } catch (e) { console.warn('fillModelIfEmpty: ' + e); }
 }
 
+function minStr(a, b) { return a < b ? a : b; }
 function handleMe(d) {
   const emp = requireEmployee(d);
   const today = todayStr();
-  const since = shiftDate(today, -62);
+  const cfg = publicConfig();
+  const since = minStr(shiftDate(today, -62), cfg.kpiStart);   // ต้องครบรอบ KPI คะแนนจึงตรงกับที่ผู้ดูแลเห็น
   const logs = readLogs().filter((l) => l.empId === emp.id && l.date >= since);
   const outings = readOutings().filter((o) => o.empId === emp.id && o.date >= since);
   const pdpaOk = hasConsent(emp, d.deviceId) || recordConsent(emp, d);
   fillModelIfEmpty(emp, d);
-  return { ok: true, pdpaOk, profile: publicEmp(emp), today, logs, outings, holidays: loadHolidays(), announcements: activeAnnouncements(today), lineLinked: lineLinks().some((l) => l.empId === emp.id), config: publicConfig(), serverTime: nowTimeStr() };
+  return { ok: true, pdpaOk, profile: publicEmp(emp), today, logs, outings, holidays: loadHolidays(), announcements: activeAnnouncements(today), lineLinked: lineLinks().some((l) => l.empId === emp.id), config: cfg, serverTime: nowTimeStr() };
 }
 
 // =====================================================================
@@ -470,9 +548,11 @@ function handleScan(d) {
 
   const dayOffNow = isDayOff(date, loadHolidays());
   const reasonCode = REASON_CODES[String(d.inReason || '')] ? String(d.inReason) : '';
+  // หน้าเว็บบอกมาด้วยว่าตั้งใจลง "เข้า" หรือ "ออก"  ถ้าไม่ตรงกับในชีตจะไม่บันทึก (หน้าเว็บรุ่นเก่าไม่ส่งมา ใช้แบบเดิม)
+  const expect = d.expect === 'in' || d.expect === 'out' ? d.expect : '';
 
   // ตรวจเบื้องต้นก่อนอัปโหลดรูป (ไม่ถือคิว)
-  const planned = decideAction(findLog(readLogRows(), date, emp.id), mins, cfg, dayOffNow, reasonCode);
+  const planned = decideAction(findLog(readLogRows(), date, emp.id), mins, cfg, dayOffNow, reasonCode, expect);
 
   // ถ่ายรูปเฉพาะตอนเข้างาน  เลิกงานสแกนบัตรอย่างเดียว (ถ้าหน้าเว็บรุ่นเก่าส่งรูปมา จะไม่เก็บ)
   const photo = planned === 'in' ? checkPhoto(d, cfg) : '';
@@ -482,7 +562,7 @@ function handleScan(d) {
       const logSh = sheetWithHeaders(SHEET_LOG, LOG_HEADERS);
       const found = findLog(readLogRows(logSh), date, emp.id);
       const dayOff = isDayOff(date, loadHolidays());
-      const action = decideAction(found, mins, cfg, dayOff, reasonCode);
+      const action = decideAction(found, mins, cfg, dayOff, reasonCode, expect);
       if (action !== planned) fail('ข้อมูลของวันนี้เพิ่งถูกแก้ไข กรุณาสแกนใหม่อีกครั้ง', { retry: true });
       const distTxt = geo.distance === null ? '-' : geo.distance;
       const coordsTxt = geo.coords || '-';
@@ -528,10 +608,18 @@ function handleScan(d) {
 }
 
 // ตัดสินว่าเป็น เข้า / ออก / ลืมสแกนเข้า-ลงออกเลย (เซิร์ฟเวอร์ตัดสินเอง ไม่เชื่อค่าจากมือถือ)
-function decideAction(found, mins, cfg, dayOff, reasonCode) {
+function decideAction(found, mins, cfg, dayOff, reasonCode, expect) {
   const inT = found ? found.checkIn : '';
   const outT = found ? found.checkOut : '';
   if (inT && outT) fail('ท่านลงเวลาเข้า–ออกงานวันนี้ครบแล้ว (เข้า ' + inT + ' / ออก ' + outT + ')', { done: true });
+  if (expect === 'in' && inT) {
+    // เช่น บันทึกเข้าไปแล้วแต่เน็ตหลุดก่อนได้คำตอบ แล้วกดส่งซ้ำ: ห้ามกลายเป็นเวลาออก
+    fail('ลงเวลาเข้างานไว้แล้วเมื่อ ' + inT + ' น. ครั้งนี้ไม่ได้บันทึกเพิ่ม หากต้องการลงเวลาเลิกงาน กรุณาสแกนอีกครั้ง',
+      { alreadyIn: true, date: found.date, checkIn: inT, statusIn: found.statusIn, inReason: found.reason, review: found.review });
+  }
+  if (expect === 'out' && !inT && !outT && reasonCode !== 'forgot_out') {
+    fail('ไม่พบเวลาเข้างานของวันนี้ในระบบ จึงยังไม่ได้บันทึกเวลาออก กรุณาสแกนใหม่อีกครั้ง', { refresh: true });
+  }
   if (mins < parseMins(cfg.scanOpen)) fail('ระบบเปิดให้สแกนตั้งแต่ ' + cfg.scanOpen + ' น.');
   if (!inT) {
     if (outT) fail('วันนี้ลงเวลาออกแล้วเมื่อ ' + outT + ' น. (ไม่มีเวลาเข้า) รอผู้ดูแลตรวจ หากผิดพลาดกรุณาแจ้งผู้ดูแล', { done: true });
@@ -654,6 +742,7 @@ function handleAdminChangePin(d) {
   const next = String(d.newPin || '').trim();
   if (!/^\d{6,12}$/.test(next)) fail('PIN ใหม่ต้องเป็นตัวเลข ' + MIN_PIN_LEN + '–12 หลัก');
   PropertiesService.getScriptProperties().setProperty('ADMIN_PIN', next);
+  saveAdminDevices([]);   // เปลี่ยน PIN = ทุกเครื่องต้องใส่ PIN ใหม่ให้ถูกก่อนจึงนับเป็นเครื่องผู้ดูแล
   audit('ผู้ดูแล', 'เปลี่ยน PIN', '');
   return { ok: true, message: 'เปลี่ยนรหัส PIN สำเร็จ' };
 }
@@ -661,7 +750,9 @@ function handleAdminChangePin(d) {
 function handleAdminData(d) {
   requireAdmin(d);
   const today = todayStr();
-  const since = /^\d{4}-\d{2}-\d{2}$/.test(String(d.since || '')) ? String(d.since) : shiftDate(today, -120);
+  const cfg = publicConfig();
+  let since = minStr(shiftDate(today, -120), cfg.kpiStart);
+  if (validDateStr(String(d.since || ''))) since = minStr(since, String(d.since));
   const { rows } = loadEmployees();
   const employees = rows.map(empFromRow).filter((e) => e.id).map((e) => ({
     id: e.id, name: e.name, dept: e.dept,
@@ -669,12 +760,12 @@ function handleAdminData(d) {
     hasPassword: Boolean(e.pwHash), loggedIn: Boolean(e.tokenHash)
   }));
   return {
-    ok: true, today, employees,
+    ok: true, today, since, employees,
     logs: readLogs().filter((l) => l.date >= since),
     outings: readOutings().filter((o) => o.date >= since),
     holidays: loadHolidays(),
     announcements: readAnnouncements(),
-    config: publicConfig()
+    config: cfg
   };
 }
 
@@ -790,11 +881,13 @@ function handleAdminResetDevice(d) {
     // ล้างเครื่อง, รหัสผ่าน, token  พนักงานจะตั้งรหัสผ่านใหม่ตอน login ครั้งถัดไป
     writeCells(sh, emp.row, EMP.DEVICE, ['', '', '', '', '', '']);
     clearFails('login:' + emp.id);
+    clearFails('login-own:' + emp.id);
+    const firstCode = issueFirstCode(emp.id);
     removeLineLinks((l) => l.empId === emp.id);   // ต้องผูก LINE ใหม่ด้วย กันคนอื่นที่เคยเข้าบัญชีนี้ยังดูข้อมูลได้
     PropertiesService.getScriptProperties().deleteProperty('DEVMOVE_' + emp.id);
     PropertiesService.getScriptProperties().deleteProperty('DEVPREV_' + emp.id);
     audit('ผู้ดูแล', 'รีเซ็ตเครื่อง/รหัสผ่าน', emp.id);
-    return { ok: true, message: 'รีเซ็ตแล้ว ให้ ' + emp.name + ' เข้าสู่ระบบบนมือถือของตัวเองและตั้งรหัสผ่านใหม่' };
+    return { ok: true, firstCode, firstCodeDays: FIRST_CODE_DAYS, message: 'รีเซ็ตแล้ว ให้ ' + emp.name + ' เข้าสู่ระบบบนมือถือของตัวเอง ใส่รหัสเข้าใช้ครั้งแรก ' + firstCode + ' แล้วตั้งรหัสผ่านใหม่' };
   });
 }
 
@@ -819,6 +912,7 @@ function handleAdminSaveEmployee(d) {
       if (dup) fail('รหัสพนักงาน ' + id + ' มีอยู่แล้ว');
       appendRowText(sh, [id, name, dept, '', '', '', '', '', '', '']);
       audit('ผู้ดูแล', 'เพิ่มพนักงาน', id + ' ' + name + ' / ' + dept);
+      return { ok: true, firstCode: issueFirstCode(id), firstCodeDays: FIRST_CODE_DAYS };
     }
     return { ok: true };
   });
@@ -830,6 +924,7 @@ function handleAdminDeleteEmployee(d) {
     const { sh, rows } = loadEmployees();
     const emp = findEmp(rows, d.empId);
     if (!emp) fail('ไม่พบรหัสพนักงาน');
+    clearFirstCode(emp.id);
     sh.deleteRow(emp.row);  // ประวัติลงเวลาเดิมยังอยู่ในชีตประวัติ
     removeLineLinks((l) => l.empId === emp.id);
     audit('ผู้ดูแล', 'ลบพนักงาน', emp.id + ' ' + emp.name);
@@ -865,6 +960,18 @@ function handleAdminSetConfig(d) {
   [['workStart', 'WORK_START'], ['workEnd', 'WORK_END'], ['afternoonStart', 'AFTERNOON_START'], ['scanOpen', 'SCAN_OPEN'], ['scanClose', 'SCAN_CLOSE'],
    ['checkoutClose', 'CHECKOUT_CLOSE'], ['outingStart', 'OUTING_START'], ['outingEnd', 'OUTING_END']].forEach(([k, p]) => {
     if (c[k] !== undefined) { const v = hhmm(c[k]); if (v === null) fail('รูปแบบเวลา ' + k + ' ต้องเป็น HH:mm'); set[p] = v; }
+  });
+  if (c.kpiStart !== undefined || c.kpiEnd !== undefined) {
+    const from = String(c.kpiStart || ''), to = String(c.kpiEnd || '');
+    if (from || to) {   // ว่างทั้งคู่ = กลับไปใช้ปีปฏิทิน
+      if (!validDateStr(from) || !validDateStr(to)) fail('กรุณาเลือกวันเริ่มและวันสิ้นสุดของรอบประเมินให้ครบ');
+      if (from > to) fail('วันเริ่มรอบประเมินต้องไม่เกินวันสิ้นสุด');
+      if (shiftDate(from, 400) < to) fail('รอบประเมินยาวได้ไม่เกิน 400 วัน');
+    }
+    set.KPI_START = from; set.KPI_END = to;
+  }
+  [['kpiLate', 'KPI_LATE'], ['kpiEarly', 'KPI_EARLY']].forEach(([k, p]) => {
+    if (c[k] !== undefined) { const v = String(c[k]).trim() === '' ? null : num(c[k], 0, 20); if (v === null) fail('คะแนนที่หักต้องอยู่ระหว่าง 0–20'); set[p] = v; }
   });
   props.setProperties(set);
   audit('ผู้ดูแล', 'แก้ตั้งค่าระบบ', JSON.stringify(set));
