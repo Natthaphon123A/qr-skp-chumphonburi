@@ -1377,6 +1377,24 @@ input[type="range"].slider:focus-visible {
               <li>ปิดเพลงถาวร: แก้ <span class="font-num">MUSIC_ENABLED = true</span> เป็น <span class="font-num">false</span> ปิดทั้งธีม: แก้ <span class="font-num">XMAS_ENABLED = true</span> เป็น <span class="font-num">false</span> ต้องแก้ทั้งใน index.html และ manual.html</li>
             </ul>
           </div>
+
+          <div class="reveal hover-lift rounded-2xl border border-rose-200 bg-rose-50/40 p-5 space-y-2 md:col-span-2" style="--d:.48s">
+            <div class="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-rose-100 text-rose-800 text-xs font-bold">11. ล้างข้อมูลทดสอบ</div>
+            <h3 class="text-base font-bold text-slate-900">ล้างประวัติช่วงทดสอบก่อนเริ่มใช้จริง และกู้คืนได้</h3>
+            <ol class="text-xs sm:text-sm text-slate-600 space-y-1 list-decimal list-inside leading-relaxed">
+              <li>ทำตอนที่ไม่มีใครกำลังสแกน และถามฝ่ายบุคคลก่อนว่าไม่ต้องใช้เวลาทำงานช่วงนั้นแล้ว</li>
+              <li>เข้าโหมดผู้ดูแล › แท็บ <strong>ประวัติลงเวลา</strong> › ล่างสุดของหน้า กด <strong>ล้างข้อมูลทดสอบ / กู้คืน</strong></li>
+              <li>เลือกวันสุดท้ายที่จะล้าง ตรวจจำนวนรายการ จำนวนคน และช่วงวันที่ที่ขึ้นบนจอ</li>
+              <li>ใส่ PIN อีกครั้ง › กด <strong>สำรองแล้วล้าง</strong> › รอจนขึ้นว่าเสร็จ ถ้าเน็ตหลุดกลางทาง เปิดหน้านี้ใหม่แล้วกด <strong>ทำต่อ</strong></li>
+            </ol>
+            <ul class="text-xs sm:text-sm text-slate-600 space-y-1 list-disc list-inside leading-relaxed">
+              <li><strong>ถูกล้าง:</strong> รายการในชีต “ประวัติลงเวลา” และ “บันทึกออกนอกพื้นที่” กับรูปในช่วงนั้น หน้าแอปและ LINE Bot อ่านจากชีต จึงว่างตาม</li>
+              <li><strong>ไม่ถูกลบ:</strong> รายชื่อพนักงาน รหัสผ่าน มือถือที่ผูกไว้ บันทึกยินยอม PDPA การเชื่อม LINE วันหยุด ประกาศ ค่าตั้งค่า และบันทึกการแก้ไข</li>
+              <li><strong>กดผิด:</strong> เปิดหน้าเดิม กด <strong>กู้คืนข้อมูลที่ล้าง</strong> (กู้ได้เฉพาะการล้างครั้งล่าสุด) รูปกู้ได้ภายใน 30 วัน หลังจากนั้น Google Drive ลบถาวร</li>
+              <li>ระบบคัดลอกข้อมูลไว้ในแท็บที่ชื่อขึ้นต้นด้วย <strong>“สำรอง”</strong> ถ้าแน่ใจแล้วว่าไม่ต้องกู้คืน ลบแท็บเหล่านี้ได้ ระบบไม่ได้ใช้</li>
+              <li>ปุ่มนี้ล้างได้เฉพาะรายการถึงวันที่ <strong>31 ธ.ค. 2569</strong> ข้อมูลจริงตั้งแต่ 1 ม.ค. 2570 ปุ่มนี้ล้างไม่ได้</li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>

@@ -88,6 +88,11 @@ const REVIEW = { PENDING: 'รอตรวจ', OK: 'อนุมัติ', NO:
 const OUT = { DATE: 1, EMP: 2, NAME: 3, DEPT: 4, CAT: 5, REASON: 6, OUT: 7, RET: 8, DUR: 9, STATUS: 10, PHOTO_OUT: 11, PHOTO_RET: 12, WIDTH: 12 };
 const OUT_HEADERS = ['วันที่', 'รหัสพนักงาน', 'ชื่อ-สกุล', 'แผนก', 'ประเภท', 'รายละเอียด/ภารกิจ', 'เวลาออก', 'เวลากลับ', 'ระยะเวลา (นาที)', 'สถานะ', 'ภาพตอนออก', 'ภาพตอนกลับ'];
 
+// ล้างข้อมูลทดสอบ: ล้างได้เฉพาะรายการที่ลงวันที่ไม่เกินวันนี้เท่านั้น
+// กันเผลอกดล้างข้อมูลจริงหลังเริ่มใช้งานจริง 1 ม.ค. 2570  ห้ามเลื่อนวันนี้ถ้ามีข้อมูลจริงแล้ว
+const CLEAR_MAX_DATE = '2026-12-31';
+const CLEAR_BATCH_MS = 20 * 1000;     // จัดการรูปรอบละกี่วินาที (หน้าเว็บเรียกซ้ำจนครบ)
+
 // ข้อผิดพลาดที่ตั้งใจส่งให้ผู้ใช้เห็น
 function UserError(message, extra) { this.message = message; this.extra = extra || {}; }
 function fail(message, extra) { throw new UserError(message, extra); }
@@ -145,6 +150,10 @@ const HANDLERS = {
   admin_delete_employee: handleAdminDeleteEmployee,
   admin_delete_log: handleAdminDeleteLog,
   admin_set_config: handleAdminSetConfig,
+  admin_clear_preview: handleAdminClearPreview,
+  admin_clear_run: handleAdminClearRun,
+  admin_clear_photos: handleAdminClearPhotos,
+  admin_clear_undo: handleAdminClearUndo,
   admin_save_announcement: handleAdminSaveAnnouncement,
   admin_toggle_announcement: handleAdminToggleAnnouncement,
   admin_delete_announcement: handleAdminDeleteAnnouncement
@@ -1358,6 +1367,197 @@ function haversineMeters(lat1, lng1, lat2, lng2) {
   const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// =====================================================================
+//  ล้างข้อมูลทดสอบ (ผู้ดูแล)
+//  ล้างแค่ 2 ชีต (ประวัติลงเวลา, บันทึกออกนอกพื้นที่) กับรูปในโฟลเดอร์รูป  ไม่แตะชีตอื่น
+//  ลำดับ: คัดลอกทั้งชีตเป็นแท็บ "สำรอง ..." > ตรวจว่าสำเนาครบ > ล้างเนื้อหาแถว > ย้ายรูปลงถังขยะ (Drive เก็บไว้ 30 วัน)
+//  ใช้ล้างเนื้อหา ไม่ลบแถว  สูตรในชีตอื่นที่อ้างถึงจึงไม่พัง
+//  CLEAR_STATE ใน Script properties = การล้างครั้งล่าสุด ใช้กู้คืน
+// =====================================================================
+function clearState() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('CLEAR_STATE') || 'null'); } catch (e) { return null; }
+}
+function saveClearState(st) { PropertiesService.getScriptProperties().setProperty('CLEAR_STATE', JSON.stringify(st)); }
+function publicClearState() {
+  const st = clearState();
+  return st ? { mode: st.mode, at: st.at, upto: st.upto, logs: st.logs, outings: st.outings, photos: st.photos, failed: st.failed, done: st.done, tabs: [st.logTab, st.outTab].filter(Boolean) } : null;
+}
+function clearUpto(d) {
+  const upto = String(d.upto || '');
+  if (!validDateStr(upto)) fail('กรุณาเลือกวันที่');
+  if (upto > todayStr()) fail('เลือกวันที่ในอนาคตไม่ได้');
+  if (upto > CLEAR_MAX_DATE) fail('ปุ่มนี้ล้างได้เฉพาะข้อมูลทดสอบ ถึงวันที่ ' + thDate(CLEAR_MAX_DATE, true) + ' เท่านั้น ข้อมูลหลังจากนั้นเป็นข้อมูลจริง');
+  return upto;
+}
+function clearPlan(upto) {
+  const allLogs = readLogRows(), allOuts = readOutRows();
+  const hit = (r) => validDateStr(r.date) && r.date <= upto;
+  const logs = allLogs.filter(hit), outs = allOuts.filter(hit);
+  const all = logs.concat(outs), dates = all.map((r) => r.date).sort();
+  const today = todayStr(), people = {};
+  all.forEach((r) => { people[r.empId] = 1; });
+  return {
+    logs, outs,
+    info: {
+      upto, logs: logs.length, outings: outs.length, people: Object.keys(people).length,
+      first: dates[0] || '', last: dates[dates.length - 1] || '',
+      openToday: logs.filter((l) => l.date === today && l.checkIn && !l.checkOut).length,
+      kept: allLogs.length + allOuts.length - all.length,
+      stamp: sha256Hex(JSON.stringify([upto, logs, outs])).slice(0, 16)
+    }
+  };
+}
+
+// ดูก่อนว่าจะล้างอะไรบ้าง ยังไม่ลบอะไร
+function handleAdminClearPreview(d) {
+  requireAdmin(d);
+  const today = todayStr();
+  const upto = clearUpto({ upto: d.upto || minStr(today, CLEAR_MAX_DATE) });
+  return { ok: true, plan: clearPlan(upto).info, maxDate: minStr(today, CLEAR_MAX_DATE), state: publicClearState() };
+}
+
+function backupSheet(sh, name) {
+  const copy = sh.copyTo(ss());
+  copy.setName(name);
+  SpreadsheetApp.flush();
+  const n = sh.getLastRow();
+  const w = Math.max(1, sh.getLastColumn());
+  const same = copy.getLastRow() === n && (n < 1 ||
+    JSON.stringify(copy.getRange(1, 1, n, w).getValues()) === JSON.stringify(sh.getRange(1, 1, n, w).getValues()));
+  if (!same) fail('สำรองข้อมูลไม่ครบ จึงยังไม่ได้ลบอะไร กรุณาลองใหม่');
+  return name;
+}
+// ล้างเนื้อหาเฉพาะแถวที่เลือก (รวมแถวที่ติดกันเป็นช่วงเดียว)
+function clearRowContents(sh, rowNums, width) {
+  const w = Math.min(width, sh.getMaxColumns());
+  const nums = rowNums.slice().sort((a, b) => a - b);
+  for (let i = 0; i < nums.length;) {
+    let j = i;
+    while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j++;
+    sh.getRange(nums[i], 1, j - i + 1, w).clearContent();
+    i = j + 1;
+  }
+}
+
+function handleAdminClearRun(d) {
+  requireAdmin(d);
+  const upto = clearUpto(d);
+  return withLock(() => {
+    const prev = clearState();
+    if (prev && !prev.done) fail('การ' + (prev.mode === 'undo' ? 'กู้คืน' : 'ล้าง') + 'ครั้งก่อนยังจัดการรูปไม่ครบ กรุณากด “ทำต่อ” ให้เสร็จก่อน', { pending: true });
+    const plan = clearPlan(upto);
+    if (!plan.info.logs && !plan.info.outings) fail('ไม่มีรายการให้ล้างในช่วงที่เลือก');
+    if (String(d.stamp || '') !== plan.info.stamp) fail('ข้อมูลเปลี่ยนไปหลังจากที่เปิดดู (อาจมีคนเพิ่งสแกน) ยังไม่ได้ลบอะไร กรุณาตรวจจำนวนใหม่อีกครั้ง', { changed: true });
+    const logSh = ss().getSheetByName(SHEET_LOG), outSh = ss().getSheetByName(SHEET_OUT);
+    const now = new Date();
+    const tag = 'สำรอง ' + Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH.mm.ss') + ' ';
+    const st = {
+      id: newSecret().slice(0, 12), mode: 'clear', at: Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm'), upto,
+      logs: plan.info.logs, outings: plan.info.outings, photos: 0, failed: 0, pos: 0, done: false,
+      logTab: plan.logs.length ? backupSheet(logSh, tag + SHEET_LOG) : '',
+      outTab: plan.outs.length ? backupSheet(outSh, tag + SHEET_OUT) : ''
+    };
+    saveClearState(st);   // จดไว้ก่อนลบ ถ้าสะดุดกลางทางยังกู้คืนได้
+    audit('ผู้ดูแล', 'ล้างข้อมูลทดสอบ', 'ถึงวันที่ ' + upto + ' ลงเวลา ' + st.logs + ' รายการ ออกนอกพื้นที่ ' + st.outings + ' รายการ สำรองไว้ในแท็บ ' + tag.trim());
+    if (plan.logs.length) clearRowContents(logSh, plan.logs.map((r) => r.row), LOG.WIDTH);
+    if (plan.outs.length) clearRowContents(outSh, plan.outs.map((r) => r.row), OUT.WIDTH);
+    return { ok: true, state: publicClearState() };
+  });
+}
+
+function photoIdsOf(logs, outs) {
+  const ids = {};
+  const add = (u) => { const id = driveIdFromUrl(u); if (id) ids[id] = 1; };
+  logs.forEach((l) => { add(l.photoIn); add(l.photoOut); });
+  outs.forEach((o) => { add(o.photoUrl); add(o.photoRetUrl); });
+  return ids;
+}
+function clearedRows(st) {
+  const read = (tab, fn) => {
+    const sh = tab ? ss().getSheetByName(tab) : null;
+    return sh ? fn(sh).filter((r) => validDateStr(r.date) && r.date <= st.upto) : [];
+  };
+  return { logs: read(st.logTab, readLogRows), outs: read(st.outTab, readOutRows) };
+}
+
+// จัดการรูปทีละรอบ (หน้าเว็บเรียกซ้ำจน done)  ไม่ถือคิว พนักงานจึงสแกนได้ตามปกติ
+function handleAdminClearPhotos(d) {
+  requireAdmin(d);
+  const st = clearState();
+  if (!st || st.done) return { ok: true, state: publicClearState() };
+  const started = Date.now();
+  const timeUp = () => Date.now() - started > CLEAR_BATCH_MS;
+  const stillMine = () => { const c = clearState(); return Boolean(c) && c.id === st.id && c.mode === st.mode; };
+  const rows = clearedRows(st);
+  const linked = photoIdsOf(rows.logs, rows.outs);
+  let photos = 0, failed = 0, done = true;
+  if (st.mode === 'clear') {
+    const inUse = photoIdsOf(readLogRows(), readOutRows());   // รูปของรายการที่ยังอยู่ ห้ามแตะ
+    const files = photoFolder().getFiles();                   // เฉพาะไฟล์ในโฟลเดอร์รูปเท่านั้น
+    while (files.hasNext()) {
+      if (timeUp()) { done = false; break; }
+      const f = files.next();
+      const id = f.getId();
+      if (inUse[id] || f.isTrashed()) continue;
+      if (!linked[id]) {
+        // รูปที่ไม่มีรายการอ้างถึงแล้ว: ดูวันที่จากชื่อไฟล์ที่ระบบตั้ง  เว้นไฟล์ใหม่กว่า 10 นาที (อาจมีคนกำลังสแกน)
+        const m = f.getName().match(/^(\d{4}-\d{2}-\d{2})_\d{2}-\d{2}_/);
+        if (!m || m[1] > st.upto || Date.now() - f.getDateCreated().getTime() < 10 * 60 * 1000) continue;
+      }
+      if (!stillMine()) return { ok: true, state: publicClearState() };
+      try { f.setTrashed(true); photos++; } catch (e) { failed++; console.warn('trash failed ' + id); }
+    }
+  } else {
+    const ids = Object.keys(linked).sort();
+    while (st.pos < ids.length) {
+      if (timeUp()) { done = false; break; }
+      try { DriveApp.getFileById(ids[st.pos]).setTrashed(false); photos++; } catch (e) { failed++; console.warn('restore failed ' + ids[st.pos]); }
+      st.pos++;
+    }
+  }
+  if (stillMine()) {
+    st.photos += photos;
+    st.failed = st.mode === 'clear' ? failed : st.failed + failed;
+    st.done = done;
+    saveClearState(st);
+  }
+  return { ok: true, state: publicClearState() };
+}
+
+// กู้คืนการล้างครั้งล่าสุด: เติมรายการจากแท็บสำรองกลับ  ถ้าวันนั้นมีรายการใหม่ของคนเดิมแล้วจะไม่ทับ
+function handleAdminClearUndo(d) {
+  requireAdmin(d);
+  return withLock(() => {
+    const st = clearState();
+    if (!st || st.mode !== 'clear') fail('ไม่มีการล้างข้อมูลให้กู้คืน');
+    [st.logTab, st.outTab].filter(Boolean).forEach((t) => { if (!ss().getSheetByName(t)) fail('ไม่พบแท็บ “' + t + '” ในชีต จึงกู้คืนไม่ได้ (แท็บอาจถูกลบหรือเปลี่ยนชื่อ)'); });
+    const rows = clearedRows(st);
+    const put = (tab, name, headers, width, list, current, key, timeCols) => {
+      if (!list.length) return 0;
+      const have = {};
+      current.forEach((r) => { have[key(r)] = 1; });
+      const src = readRows(ss().getSheetByName(tab), width);
+      const back = list.filter((r) => !have[key(r)]).map((r) => src[r.row - 2].map((v, i) =>
+        i === 0 ? fmtDate(v) : timeCols.indexOf(i + 1) >= 0 ? fmtTime(v) : (v === null || v === undefined) ? '' : String(v)));
+      if (!back.length) return 0;
+      const sh = sheetWithHeaders(name, headers);
+      const at = sh.getLastRow() + 1;
+      const lack = at + back.length - 1 - sh.getMaxRows();
+      if (lack > 0) sh.insertRowsAfter(sh.getMaxRows(), lack);
+      const r = sh.getRange(at, 1, back.length, width);
+      r.setNumberFormat('@');
+      r.setValues(back);
+      return back.length;
+    };
+    const logs = put(st.logTab, SHEET_LOG, LOG_HEADERS, LOG.WIDTH, rows.logs, readLogRows(), (r) => r.date + '|' + r.empId, [LOG.IN, LOG.OUT]);
+    const outings = put(st.outTab, SHEET_OUT, OUT_HEADERS, OUT.WIDTH, rows.outs, readOutRows(), (r) => r.date + '|' + r.empId + '|' + r.outTime, [OUT.OUT, OUT.RET]);
+    const skipped = rows.logs.length + rows.outs.length - logs - outings;
+    saveClearState(Object.assign(st, { mode: 'undo', logs, outings, photos: 0, failed: 0, pos: 0, done: false }));
+    audit('ผู้ดูแล', 'กู้คืนข้อมูลที่ล้าง', 'ลงเวลา ' + logs + ' รายการ ออกนอกพื้นที่ ' + outings + ' รายการ' + (skipped ? ' ข้าม ' + skipped + ' รายการที่มีอยู่แล้ว' : ''));
+    return { ok: true, skipped, state: publicClearState() };
+  });
 }
 
 // =====================================================================

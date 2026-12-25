@@ -854,6 +854,14 @@
           </table>
         </div>
       </div>
+
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">ล้างข้อมูลทดสอบ</h3>
+          <p class="text-xs text-slate-600 mt-1">ใช้หลังทดสอบระบบเสร็จ ระบบสำรองข้อมูลให้ก่อนล้าง และกดกู้คืนได้ รายชื่อพนักงานและรหัสผ่านไม่ถูกลบ</p>
+        </div>
+        <button type="button" id="btn-open-clear" class="shrink-0 px-3.5 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-sm font-semibold transition-colors">ล้างข้อมูลทดสอบ / กู้คืน</button>
+      </div>
     </section>
 
     <!-- ==================== TAB 4: EMPLOYEES & QR BADGES (ADMIN ONLY) ==================== -->
@@ -1046,6 +1054,42 @@
       <div class="flex justify-end gap-2 pt-2">
         <button type="button" id="confirm-modal-cancel" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-100">ยกเลิก</button>
         <button type="button" id="confirm-modal-ok" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-sm font-bold text-white">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ล้างข้อมูลทดสอบ (ผู้ดูแล) -->
+  <div id="clear-modal" role="dialog" aria-modal="true" aria-labelledby="clear-title" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4 overflow-y-auto" style="max-height:92vh">
+      <h3 id="clear-title" class="text-base font-bold text-slate-900">ล้างข้อมูลทดสอบ</h3>
+
+      <div id="clear-last" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-2">
+        <p id="clear-last-text" class="text-sm text-slate-700" aria-live="polite"></p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="clear-resume" class="hidden px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold">ทำต่อ</button>
+          <button type="button" id="clear-undo" class="hidden px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-sm font-semibold">กู้คืนข้อมูลที่ล้าง</button>
+        </div>
+      </div>
+
+      <form id="clear-form" class="space-y-4">
+        <div>
+          <label for="clear-upto" class="block text-xs font-semibold text-slate-700 mb-1">ล้างรายการตั้งแต่แรก จนถึงวันที่</label>
+          <input type="date" id="clear-upto" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-num focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-sm text-slate-700">
+          <p id="clear-plan" class="font-semibold text-slate-900" aria-live="polite"></p>
+          <p id="clear-warn" class="hidden text-xs font-semibold text-amber-700"></p>
+          <p class="text-xs text-slate-600"><strong>ไม่ถูกลบ:</strong> รายชื่อพนักงาน รหัสผ่าน มือถือที่ผูกไว้ บันทึกยินยอม PDPA การเชื่อม LINE วันหยุด ประกาศ ค่าตั้งค่า และบันทึกการแก้ไข</p>
+          <p class="text-xs text-slate-600"><strong>กู้คืนได้:</strong> ระบบคัดลอกรายการไว้ในแท็บ “สำรอง ...” ของชีตก่อนล้าง ส่วนรูปอยู่ในถังขยะ Google Drive 30 วัน แล้วหายถาวร</p>
+        </div>
+        <div>
+          <label for="clear-pin" class="block text-xs font-semibold text-slate-700 mb-1">ใส่ PIN ผู้ดูแลอีกครั้งเพื่อยืนยัน</label>
+          <input type="password" id="clear-pin" inputmode="numeric" autocomplete="off" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-num focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <button type="submit" id="clear-run" class="w-full px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-sm font-bold text-white disabled:opacity-50" disabled>สำรองแล้วล้าง</button>
+      </form>
+      <div class="flex justify-end">
+        <button type="button" id="clear-close" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50">ปิด</button>
       </div>
     </div>
   </div>
@@ -3120,6 +3164,118 @@
         }
       }
 
+      // ==================== ล้างข้อมูลทดสอบ (ผู้ดูแล) ====================
+      function setupClearModal() {
+        const $ = (id) => document.getElementById(id);
+        const CLEAR_OLD_SERVER = 'ระบบกลาง (Apps Script) ยังเป็นรุ่นเก่า กรุณาวาง Code.gs ตัวใหม่แล้ว Deploy แบบ New version ก่อน';
+        const errText = (r) => (r.outdated ? CLEAR_OLD_SERVER : r.message || 'ทำไม่สำเร็จ กรุณาลองใหม่');
+        let plan = null, state = null, busy = false, askNo = 0;
+
+        const render = () => {
+          const has = Boolean(plan && plan.logs + plan.outings > 0);
+          const pending = Boolean(state && !state.done);
+          $('clear-run').disabled = busy || !has || pending;
+          $('clear-run').textContent = has ? `สำรองแล้วล้าง ${plan.logs + plan.outings} รายการ` : 'สำรองแล้วล้าง';
+          ['clear-close', 'clear-resume', 'clear-undo', 'clear-upto', 'clear-pin'].forEach((id) => { $(id).disabled = busy; });
+          if (plan) {
+            $('clear-plan').textContent = has
+              ? `จะล้าง: ลงเวลา ${plan.logs} รายการ ออกนอกสำนักงาน ${plan.outings} รายการ ของพนักงาน ${plan.people} คน (${formatThaiDate(plan.first)} ถึง ${formatThaiDate(plan.last)}) พร้อมรูปในช่วงนี้`
+              : 'ไม่มีรายการให้ล้างในช่วงที่เลือก';
+            const warn = [];
+            if (has && plan.openToday) warn.push(`วันนี้มี ${plan.openToday} คนที่ลงเวลาเข้าแล้วยังไม่ลงเวลาออก ถ้าล้างตอนนี้ เวลาเข้าของวันนี้จะหาย`);
+            if (has && plan.kept) warn.push(`เหลือไว้ ${plan.kept} รายการ ที่อยู่หลังวันที่เลือก หรืออ่านวันที่ไม่ได้`);
+            $('clear-warn').textContent = warn.join(' • ');
+            $('clear-warn').classList.toggle('hidden', !warn.length);
+          }
+          $('clear-last').classList.toggle('hidden', !state);
+          if (state) {
+            const undo = state.mode === 'undo';
+            const count = `ลงเวลา ${state.logs} รายการ ออกนอกสำนักงาน ${state.outings} รายการ`;
+            $('clear-last-text').textContent = (undo ? `กู้คืนแล้ว: ${count}` : `ล้างเมื่อ ${formatThaiDate(state.at.slice(0, 10))} ${state.at.slice(11)} น.: ${count}`) +
+              ` รูป ${state.photos} ไฟล์` + (state.done ? '' : busy ? ' (กำลังจัดการรูป อย่าเพิ่งปิดหน้านี้)' : ' (รูปยังไม่ครบ กดทำต่อ)') +
+              (state.failed ? ` มี ${state.failed} รูปที่${undo ? 'กู้ไม่ได้' : 'ย้ายไม่ได้'}` : '');
+            $('clear-resume').classList.toggle('hidden', state.done || busy);
+            $('clear-undo').classList.toggle('hidden', undo || busy);
+          }
+        };
+
+        const preview = async (upto) => {
+          const no = ++askNo;
+          plan = null;
+          render();
+          $('clear-plan').textContent = 'กำลังนับรายการ...';
+          $('clear-warn').classList.add('hidden');
+          const r = await api({ type: 'admin_clear_preview', pin: sessionAdminPin, upto: upto || '' });
+          if (no !== askNo) return;
+          if (!r.ok) { $('clear-plan').textContent = errText(r); return; }
+          plan = r.plan;
+          state = r.state;
+          $('clear-upto').max = r.maxDate;
+          $('clear-upto').value = plan.upto;
+          render();
+        };
+
+        // เรียกซ้ำจนรูปครบ  ถ้าเน็ตหลุดกลางทาง กด "ทำต่อ" ได้
+        const finishPhotos = async () => {
+          busy = true;
+          render();
+          let r = { ok: true };
+          for (let i = 0; i < 200 && state && !state.done; i++) {
+            r = await api({ type: 'admin_clear_photos', pin: sessionAdminPin }, 120000);
+            if (!r.ok) break;
+            state = r.state;
+            render();
+          }
+          busy = false;
+          render();
+          if (!r.ok) showToast(errText(r), 'error');
+          else if (state && state.done) showToast(state.mode === 'undo' ? 'กู้คืนเสร็จแล้ว' : 'ล้างข้อมูลทดสอบเสร็จแล้ว', 'success');
+          loadAdminData(true);
+          if (state && state.done) preview($('clear-upto').value);
+        };
+
+        $('btn-open-clear').addEventListener('click', () => {
+          if (!isAdminUnlocked) return;
+          state = null;
+          $('clear-pin').value = '';
+          $('clear-modal').classList.remove('hidden');
+          preview('');
+        });
+        $('clear-close').addEventListener('click', () => { $('clear-pin').value = ''; $('clear-modal').classList.add('hidden'); });
+        $('clear-upto').addEventListener('change', () => preview($('clear-upto').value));
+        $('clear-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (busy || !plan) return;
+          const pin = $('clear-pin').value.trim();
+          if (!pin) { showToast('กรุณาใส่ PIN ผู้ดูแลเพื่อยืนยัน', 'warning'); $('clear-pin').focus(); return; }
+          busy = true;
+          render();
+          $('clear-run').textContent = 'กำลังสำรองและล้าง...';
+          const r = await api({ type: 'admin_clear_run', pin, upto: plan.upto, stamp: plan.stamp }, 180000);
+          busy = false;
+          $('clear-pin').value = '';
+          if (!r.ok) {
+            // เน็ตหลุดหลังส่งไปแล้ว อาจล้างสำเร็จ จึงถามสถานะจริงจากระบบกลางใหม่เสมอ
+            showToast(r.network ? 'ไม่ได้รับคำตอบจากระบบกลาง กำลังตรวจสถานะให้ใหม่' : errText(r), 'error');
+            preview(plan.upto);
+            return;
+          }
+          state = r.state;
+          finishPhotos();
+        });
+        $('clear-resume').addEventListener('click', finishPhotos);
+        $('clear-undo').addEventListener('click', async () => {
+          busy = true;
+          render();
+          const r = await api({ type: 'admin_clear_undo', pin: sessionAdminPin }, 180000);
+          busy = false;
+          if (!r.ok) { showToast(errText(r), 'error'); preview($('clear-upto').value); return; }
+          if (r.skipped) showToast(`ข้าม ${r.skipped} รายการ เพราะมีรายการของวันนั้นอยู่แล้ว`, 'info');
+          state = r.state;
+          finishPhotos();
+        });
+      }
+
       async function verifyAdminPinOnServer(pin) {
         return api({ type: 'admin_verify', pin: String(pin || '').trim() });
       }
@@ -4698,6 +4854,8 @@
             }
           });
         });
+
+        setupClearModal();
 
         // หน้าต่างเลือกเหตุผล (พนักงาน)
         document.querySelectorAll('#reason-modal .reason-btn').forEach((btn) => {
