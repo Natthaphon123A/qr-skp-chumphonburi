@@ -413,7 +413,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="text-base sm:text-lg font-bold text-slate-900">สแกนบัตร QR Code ประจำตัว</h2>
-              <p class="text-xs text-slate-500">ส่องบัตร QR Code จากนั้นถ่ายภาพยืนยันตัวตนเพื่อบันทึกเวลาเข้า–ออกงาน</p>
+              <p class="text-xs text-slate-500">ส่องบัตร QR Code เพื่อบันทึกเวลา ตอนเข้างานถ่ายภาพยืนยันตัวตนด้วย ตอนเลิกงานสแกนบัตรอย่างเดียว</p>
             </div>
             <div class="flex items-center gap-2">
               <button type="button" id="btn-start-camera" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold transition-all shadow-md shadow-emerald-700/20">
@@ -456,7 +456,7 @@
                 </svg>
               </div>
               <p class="text-sm font-semibold text-white">แตะปุ่ม “เปิดกล้องสแกน QR” เพื่อเริ่มลงเวลา</p>
-              <p class="text-xs text-slate-400 max-w-sm mx-auto">ระบบจะตรวจสอบพิกัด GPS ผูกสิทธิ์ 1 เครื่องต่อ 1 คน และขอถ่ายภาพยืนยันตัวตนก่อนบันทึกเวลาจริง</p>
+              <p class="text-xs text-slate-400 max-w-sm mx-auto">ระบบจะตรวจสอบพิกัด GPS ผูกสิทธิ์ 1 เครื่องต่อ 1 คน และขอถ่ายภาพยืนยันตัวตนเฉพาะตอนเข้างาน</p>
             </div>
           </div>
 
@@ -486,7 +486,7 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <h2 class="text-base font-bold text-slate-900">กรอกรหัสพนักงาน (กรณีบัตร QR ชำรุด)</h2>
-                <p class="text-xs text-slate-500">ยังคงต้องผ่านการตรวจ GPS ล็อกเครื่อง และถ่ายภาพยืนยันตัวตนตามปกติ</p>
+                <p class="text-xs text-slate-500">ยังคงต้องผ่านการตรวจ GPS และล็อกเครื่อง ตอนเข้างานต้องถ่ายภาพยืนยันตัวตนตามปกติ</p>
               </div>
               <span class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">เวลาจริง</span>
             </div>
@@ -602,7 +602,7 @@
                 </datalist>
               </div>
             </div>
-            <p class="text-[11px] text-slate-500">กรอกประเภทและเหตุผลให้ครบก่อน จากนั้นกดปุ่ม <strong>เปิดกล้องสแกน QR</strong> เพื่อสแกนบัตรและถ่ายภาพยืนยัน</p>
+            <p class="text-[11px] text-slate-500">กรอกประเภทและเหตุผลให้ครบก่อน จากนั้นกดปุ่ม <strong>เปิดกล้องสแกน QR</strong> แล้วสแกนบัตร ไม่ต้องถ่ายรูป</p>
           </div>
 
           <!-- Outing Camera Viewport -->
@@ -612,7 +612,7 @@
             <div class="scan-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
             <div id="outing-cam-placeholder" class="text-center p-6 text-slate-300 space-y-2">
               <p class="text-sm font-semibold text-white">แตะปุ่ม “เปิดกล้องสแกน QR” เพื่อบันทึกออกหรือกลับเข้าสำนักงาน</p>
-              <p class="text-xs text-slate-400 max-w-sm mx-auto">ระบบยังคงตรวจสอบพิกัด GPS พื้นที่สหกรณ์ สิทธิ์เครื่อง และขอถ่ายภาพยืนยันตัวตนทุกครั้ง</p>
+              <p class="text-xs text-slate-400 max-w-sm mx-auto">ระบบยังคงตรวจสอบพิกัด GPS พื้นที่สหกรณ์และสิทธิ์เครื่อง สแกนบัตรอย่างเดียว ไม่ต้องถ่ายรูป</p>
             </div>
           </div>
 
@@ -1099,8 +1099,8 @@
 
         <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
           <div>
-            <div class="text-xs font-bold text-slate-900">บังคับถ่ายภาพยืนยันตัวตน (Selfie)</div>
-            <div class="text-[11px] text-slate-500">บันทึกภาพผู้สแกนส่งเก็บใน Google Drive</div>
+            <div class="text-xs font-bold text-slate-900">บังคับถ่ายภาพยืนยันตัวตนตอนเข้างาน (Selfie)</div>
+            <div class="text-[11px] text-slate-500">เก็บภาพใน Google Drive ส่วนเลิกงานและออกนอกสำนักงานไม่ถ่ายรูป</div>
           </div>
           <input type="checkbox" id="selfie-enforce-toggle" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
         </label>
@@ -2517,11 +2517,7 @@
 
         const proceedScan = (inReason) => {
           const ctx = { emp, actionType: inReason === 'forgot_out' ? 'out' : actionType, gpsCheck, inReason: inReason || '' };
-          if (gpsConfig.selfieEnforced) {
-            openSelfieModal(ctx);
-          } else {
-            finalizeAttendance(ctx, '');
-          }
+          confirmScan(ctx);
         };
 
         // สแกนครั้งแรกหลังเวลาเข้างาน: ถามเหตุผลก่อน (ลืมสแกนเช้า / ลาครึ่งวัน / ราชการ / มาสาย)
@@ -2703,6 +2699,24 @@
         tryStart({ video: { facingMode: { ideal: facingMode }, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }, 0);
       }
 
+      // ถ่ายรูปเฉพาะตอนเข้างาน  เลิกงาน / ออกนอกสำนักงาน / กลับเข้า สแกนบัตรแล้วบันทึกเลย
+      function confirmScan(ctx) {
+        if (ctx.kind !== 'outing' && ctx.actionType === 'in' && gpsConfig.selfieEnforced) {
+          openSelfieModal(ctx);
+          return;
+        }
+        // ปิดกล้องสแกน ไม่ให้อ่านบัตรใบเดิมซ้ำแล้วขึ้นข้อความทับผลที่บันทึก
+        if (cameraRunning) stopCamera();
+        if (outingCameraRunning) stopOutingCamera();
+        if (ctx.kind === 'outing') finalizeOuting(ctx, '');
+        else finalizeAttendance(ctx, '');
+      }
+
+      // เซิร์ฟเวอร์ขอรูป ทั้งที่หน้าเว็บส่งไปแบบไม่มีรูป (ข้อมูลในเครื่องไม่ตรงกับชีต หรือ Apps Script ยังเป็นรุ่นเก่า)
+      function serverWantsPhoto(r, photoDataUrl) {
+        return !r.ok && !photoDataUrl && (r.needPhoto === true || /^ต้องถ่ายรูป/.test(r.message || ''));
+      }
+
       function openSelfieModal(ctx) {
         pendingScanContext = ctx;
         const modal = document.getElementById('selfie-modal');
@@ -2840,6 +2854,21 @@
           showToast(`บันทึกเวลา${r.action === 'in' ? 'เข้า' : 'ออก'}งาน ${r.time} น. เรียบร้อยแล้ว (${humanizeMinsText(r.status)})`, bad ? 'warning' : 'success');
           if (reasonLost) showToast('บันทึกเวลาแล้ว แต่เหตุผลที่เลือกไม่ได้ถูกบันทึก: ' + OLD_SERVER_MSG, 'error');
           renderAll();
+          return;
+        }
+
+        if (serverWantsPhoto(r, photoDataUrl)) {
+          showScanFeedback({
+            title: 'ยังไม่ได้บันทึก กรุณาถ่ายรูปยืนยันตัวตน',
+            meta: 'รายการนี้ระบบกลางต้องใช้รูป ถ่ายรูปแล้วระบบจะบันทึกเวลาให้ทันที',
+            time: `${getLocalTimeStr()} น.`,
+            typeLabel: 'ยังไม่ได้บันทึก',
+            badge: 'รอถ่ายรูป',
+            tone: 'warning',
+            photo: ''
+          });
+          setSyncBadge('err', 'ยังไม่ได้บันทึก');
+          openSelfieModal(r.needPhoto ? Object.assign({}, ctx, { actionType: 'in' }) : ctx);
           return;
         }
 
@@ -3068,8 +3097,7 @@
             return;
           }
           const ctx = { kind: 'outing', emp, outingAction: 'out', category, reason, gpsCheck };
-          if (gpsConfig.selfieEnforced) openSelfieModal(ctx);
-          else finalizeOuting(ctx, '');
+          confirmScan(ctx);
         } else {
           if (!openOuting) {
             playBeep(true);
@@ -3084,8 +3112,7 @@
             return;
           }
           const ctx = { kind: 'outing', emp, outingAction: 'return', category: openOuting.category, reason: openOuting.reason, gpsCheck };
-          if (gpsConfig.selfieEnforced) openSelfieModal(ctx);
-          else finalizeOuting(ctx, '');
+          confirmScan(ctx);
         }
       }
 
@@ -3141,6 +3168,12 @@
           playBeep(false);
           showResultBurst(true);
           renderAll();
+          return;
+        }
+
+        if (serverWantsPhoto(r, photoDataUrl)) {
+          showToast('ยังไม่ได้บันทึก ระบบกลางต้องใช้รูป กรุณาถ่ายรูปยืนยันตัวตน', 'warning');
+          openSelfieModal(ctx);
           return;
         }
 
@@ -5435,9 +5468,9 @@
         { target: '#gps-status-card', title: '1. ตรวจตำแหน่ง (GPS)',
           text: 'กล่องนี้บอกว่าคุณอยู่ในพื้นที่สหกรณ์หรือยัง ต้องขึ้นว่าอยู่ในพื้นที่ก่อนจึงจะลงเวลาได้ ถ้าเพิ่งเดินเข้ามาหรือยังไม่ขึ้น ให้กด “อัปเดต GPS”' },
         { target: '#btn-start-camera', title: '2. สแกนลงเวลา',
-          text: 'กดปุ่มนี้เพื่อเปิดกล้อง แล้วส่องไปที่ QR Code ของสหกรณ์ ระบบรู้เองว่าเป็นเวลาเข้าหรือออกงาน จากนั้นถ่ายรูปหน้าตัวเองเพื่อยืนยัน' },
+          text: 'กดปุ่มนี้เพื่อเปิดกล้อง แล้วส่องไปที่ QR Code ของสหกรณ์ ระบบรู้เองว่าเป็นเวลาเข้าหรือออกงาน ตอนเข้างานให้ถ่ายรูปหน้าตัวเองเพื่อยืนยัน ตอนเลิกงานสแกนบัตรอย่างเดียว' },
         { target: '[data-tab="outing"]', title: '3. ออกนอกสำนักงาน',
-          text: 'ถ้าต้องออกไปทำงานข้างนอกระหว่างวัน ให้มาที่เมนูนี้ สแกนตอนออกไป และสแกนอีกครั้งตอนกลับมา' },
+          text: 'ถ้าต้องออกไปทำงานข้างนอกระหว่างวัน ให้มาที่เมนูนี้ สแกนบัตรตอนออกไป และสแกนบัตรอีกครั้งตอนกลับมา ไม่ต้องถ่ายรูป' },
         { target: '#tab-btn-kpi', title: '4. KPI ของฉัน',
           text: 'ดูประวัติการลงเวลาและคะแนน KPI ของตัวเอง (เต็ม 100 คะแนน)' },
         { target: '#pwa-help', title: '5. ติดตั้งแอปไว้บนหน้าจอ',

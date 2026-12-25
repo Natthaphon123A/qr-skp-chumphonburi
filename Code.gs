@@ -463,7 +463,6 @@ function handleScan(d) {
   const qr = normId(d.qrCode);
   if (qr && qr !== emp.id) fail('บัตรที่สแกน (' + qr + ') ไม่ใช่บัตรของ ' + emp.id + ' ไม่อนุญาตให้สแกนแทนกัน');
   const geo = checkGeo(d, cfg);
-  const photo = checkPhoto(d, cfg);
 
   const date = todayStr();
   const time = nowTimeStr();
@@ -473,8 +472,10 @@ function handleScan(d) {
   const reasonCode = REASON_CODES[String(d.inReason || '')] ? String(d.inReason) : '';
 
   // ตรวจเบื้องต้นก่อนอัปโหลดรูป (ไม่ถือคิว)
-  decideAction(findLog(readLogRows(), date, emp.id), mins, cfg, dayOffNow, reasonCode);
+  const planned = decideAction(findLog(readLogRows(), date, emp.id), mins, cfg, dayOffNow, reasonCode);
 
+  // ถ่ายรูปเฉพาะตอนเข้างาน  เลิกงานสแกนบัตรอย่างเดียว (ถ้าหน้าเว็บรุ่นเก่าส่งรูปมา จะไม่เก็บ)
+  const photo = planned === 'in' ? checkPhoto(d, cfg) : '';
   const photoUrl = photo ? savePhotoToDrive(photo, date, time, emp.id) : '';
   try {
     return withLock(() => {
@@ -482,6 +483,7 @@ function handleScan(d) {
       const found = findLog(readLogRows(logSh), date, emp.id);
       const dayOff = isDayOff(date, loadHolidays());
       const action = decideAction(found, mins, cfg, dayOff, reasonCode);
+      if (action !== planned) fail('ข้อมูลของวันนี้เพิ่งถูกแก้ไข กรุณาสแกนใหม่อีกครั้ง', { retry: true });
       const distTxt = geo.distance === null ? '-' : geo.distance;
       const coordsTxt = geo.coords || '-';
 
@@ -508,15 +510,14 @@ function handleScan(d) {
         const note = 'ลืมสแกนเข้า ลงเวลาออก ' + time + ' น. รอผู้ดูแลเติมเวลาเข้า';
         if (found) {
           writeCells(logSh, found.row, LOG.IN_ST, [inSt, time, status, distTxt, coordsTxt]);
-          writeCells(logSh, found.row, LOG.PHOTO_OUT, [photoUrl, (found.note ? found.note + ' | ' : '') + note, REASON.FORGOT, REVIEW.PENDING]);
+          writeCells(logSh, found.row, LOG.PHOTO_OUT, ['', (found.note ? found.note + ' | ' : '') + note, REASON.FORGOT, REVIEW.PENDING]);
         } else {
-          appendRowText(logSh, [date, emp.id, emp.name, emp.dept, '', inSt, time, status, distTxt, coordsTxt, '', photoUrl, note, REASON.FORGOT, REVIEW.PENDING]);
+          appendRowText(logSh, [date, emp.id, emp.name, emp.dept, '', inSt, time, status, distTxt, coordsTxt, '', '', note, REASON.FORGOT, REVIEW.PENDING]);
         }
         closeOpenOutings(emp.id, date, time, 'กลับพร้อมเลิกงาน');
         return { ok: true, action: 'out', forgotIn: true, date, time, status, dayOff, inReason: REASON.FORGOT, review: REVIEW.PENDING };
       }
       writeCells(logSh, found.row, LOG.OUT, [time, status]);
-      writeCells(logSh, found.row, LOG.PHOTO_OUT, [photoUrl]);
       closeOpenOutings(emp.id, date, time, 'กลับพร้อมเลิกงาน');
       return { ok: true, action: 'out', date, time, status, dayOff };
     });
@@ -575,14 +576,13 @@ function outStatusText(mins, cfg, dayOff) {
 }
 
 // =====================================================================
-//  ออกนอกสำนักงาน / กลับเข้าสำนักงาน
+//  ออกนอกสำนักงาน / กลับเข้าสำนักงาน (สแกนบัตรอย่างเดียว ไม่ถ่ายรูป)
 // =====================================================================
 function handleOuting(d) {
   const emp = requireEmployee(d);
   ensureConsent(emp, d);
   const cfg = getConfig();
   const geo = checkGeo(d, cfg);
-  const photo = checkPhoto(d, cfg);
   const action = d.outingAction === 'return' ? 'return' : 'out';
   const date = todayStr();
   const time = nowTimeStr();
@@ -608,26 +608,19 @@ function handleOuting(d) {
   };
   check();
 
-  const photoUrl = photo ? savePhotoToDrive(photo, date, time, emp.id + (action === 'out' ? '_OUT' : '_RET')) : '';
-  try {
-    return withLock(() => {
-      const open = check();
-      const outSh = sheetWithHeaders(SHEET_OUT, OUT_HEADERS);
-      closeStaleOutings(emp.id, date);
-      if (action === 'out') {
-        appendRowText(outSh, [date, emp.id, emp.name, emp.dept, category, reason, time, '', 0, 'อยู่นอกสำนักงาน', photoUrl, '']);
-        return { ok: true, outingAction: 'out', date, time, status: 'อยู่นอกสำนักงาน', geoDistance: geo.distance };
-      }
-      const mOut = parseMins(open.outTime);
-      const dur = (!isNaN(mOut) && mins >= mOut) ? mins - mOut : 0;
-      writeCells(outSh, open.row, OUT.RET, [time, dur, 'กลับเข้าสำนักงานแล้ว']);
-      writeCells(outSh, open.row, OUT.PHOTO_RET, [photoUrl]);
-      return { ok: true, outingAction: 'return', date, time, durationMins: dur, status: 'กลับเข้าสำนักงานแล้ว' };
-    });
-  } catch (err) {
-    trashPhoto(photoUrl);
-    throw err;
-  }
+  return withLock(() => {
+    const open = check();
+    const outSh = sheetWithHeaders(SHEET_OUT, OUT_HEADERS);
+    closeStaleOutings(emp.id, date);
+    if (action === 'out') {
+      appendRowText(outSh, [date, emp.id, emp.name, emp.dept, category, reason, time, '', 0, 'อยู่นอกสำนักงาน', '', '']);
+      return { ok: true, outingAction: 'out', date, time, status: 'อยู่นอกสำนักงาน', geoDistance: geo.distance };
+    }
+    const mOut = parseMins(open.outTime);
+    const dur = (!isNaN(mOut) && mins >= mOut) ? mins - mOut : 0;
+    writeCells(outSh, open.row, OUT.RET, [time, dur, 'กลับเข้าสำนักงานแล้ว']);
+    return { ok: true, outingAction: 'return', date, time, durationMins: dur, status: 'กลับเข้าสำนักงานแล้ว' };
+  });
 }
 
 function closeOpenOutings(empId, date, time, status) {
@@ -1241,7 +1234,7 @@ function checkGeo(d, cfg) {
 function checkPhoto(d, cfg) {
   const p = String(d.photoBase64 || '');
   if (!p) {
-    if (cfg.photoRequired) fail('ต้องถ่ายรูปยืนยันตัวตนทุกครั้ง');
+    if (cfg.photoRequired) fail('ต้องถ่ายรูปยืนยันตัวตนตอนเข้างาน', { needPhoto: true });
     return '';
   }
   if (!/^data:image\/(jpeg|png|webp);base64,/.test(p)) fail('รูปแบบรูปไม่ถูกต้อง');
