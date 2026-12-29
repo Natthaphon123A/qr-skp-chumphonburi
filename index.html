@@ -11,7 +11,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -228,12 +228,105 @@
       .badge-card img { image-rendering: pixelated; }
     }
   </style>
+  <!-- ==================== ธีมท้องฟ้าและทุ่งนา (ธ.ค. 2569) ====================
+       เปลี่ยน SKY_THEME เป็น false เพื่อกลับไปใช้หน้าตาเดิมทั้งหมด ระบบลงเวลาไม่เปลี่ยน
+       ดูตัวอย่างสีเช้า/เย็น: ต่อท้ายลิงก์ด้วย ?sky=day หรือ ?sky=eve -->
+  <script>
+    var SKY_THEME = true;
+    if (SKY_THEME) document.documentElement.classList.add('sky');
+  </script>
+  <style>
+    .sky-scene { display: none; }
+    @media screen {
+      html.sky { --s1:#053b35; --s2:#0b6156; --s3:#2f9079; --s4:#ffd28a; --b1:#12a083; --b2:#ffb765; --b3:#0a7d8c; --f1:#6fb37a; --f2:#2f8f5b; --f3:#11644a; }
+      html.sky.sky-eve { --s1:#2b1a33; --s2:#6d2b3c; --s3:#c65a3c; --s4:#ffcf7a; --b1:#a8384a; --b2:#ff9d4d; --b3:#4a2a5e; --f1:#a8793f; --f2:#5b6b3a; --f3:#24493a; }
+      html.sky body, html.sky h1, html.sky h2, html.sky h3, html.sky .font-heading, html.sky .font-num { font-family: 'Anuphan', 'Sarabun', 'Noto Sans Thai', sans-serif; }
+      html.sky body { background: #f1f7ee; }
+
+      /* ส่วนหัว: ท้องฟ้า แสงที่ค่อยๆ ลอย (Mesh Gradient) และคลื่นทุ่งนา (SVG) */
+      html.sky header.hero-gradient { background: linear-gradient(var(--s1), var(--s2) 45%, var(--s3) 72%, var(--s4) 94%); animation: dropIn .6s var(--ease-out) both; padding-bottom: 60px !important; }
+      html.sky header.hero-gradient::before, html.sky header.hero-gradient::after { display: none; }
+      html.sky header .hero-photo { mix-blend-mode: normal; filter: grayscale(1); opacity: .13; }
+      html.sky .sky-scene { display: block; position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+      /* วาดวงแสงเล็กแล้วขยาย ใช้หน่วยความจำของมือถือน้อยกว่าวาดวงใหญ่ */
+      .sky-mesh i { position: absolute; width: 120px; height: 120px; border-radius: 50%; animation: skyDrift 18s ease-in-out infinite alternate; }
+      .sky-mesh i:nth-child(1) { left: 2%; top: 30%; background: radial-gradient(closest-side, var(--b1), transparent); opacity: .7; }
+      .sky-mesh i:nth-child(2) { right: 0; top: 68%; background: radial-gradient(closest-side, var(--b2), transparent); opacity: .7; animation-duration: 23s; animation-direction: alternate-reverse; }
+      .sky-mesh i:nth-child(3) { left: 55%; top: -30%; background: radial-gradient(closest-side, var(--b3), transparent); opacity: .75; animation-duration: 28s; }
+      @keyframes skyDrift { from { transform: translate(-40px, -10px) scale(4); } to { transform: translate(70px, 30px) scale(5); } }
+      .sky-waves svg { position: absolute; left: 0; bottom: -1px; width: 200%; min-width: 1600px; max-width: none; height: 84px; animation: skyFlow 34s linear infinite; }
+      .sky-waves svg:nth-child(2) { animation-duration: 26s; animation-direction: reverse; }
+      .sky-waves svg:nth-child(3) { animation-duration: 42s; }
+      .sky-waves svg.sky-ground { width: 100%; min-width: 0; animation: none; }
+      @keyframes skyFlow { to { transform: translateX(-50%); } }
+      /* เปิดกล้องอยู่ หรือเลื่อนพ้นส่วนหัวแล้ว: หยุดฉากหลัง ให้เครื่องใช้แรงกับกล้องเต็มที่ */
+      html.sky-pause .sky-scene * { animation-play-state: paused !important; }
+
+      html.sky #live-date { font-size: 15px; font-weight: 500; color: #fff; }
+      html.sky #live-clock { color: #fff; font-weight: 700; font-size: 38px; line-height: 1.1; letter-spacing: -.02em; text-shadow: none; white-space: nowrap; }
+      html.sky .xmas-drift { display: none; }
+
+      /* ปุ่มหลักสีทอง */
+      html.sky #btn-start-camera, html.sky #btn-outing-start-cam { background-color: #f4b52e; color: #2a1c00; box-shadow: none; }
+      html.sky #btn-start-camera:hover, html.sky #btn-outing-start-cam:hover { background-color: #ffc649; }
+    }
+
+    /* มือถือ: นาฬิกาใหญ่ การ์ดสแกนอยู่บนสุด เมนูอยู่ล่างจอ */
+    @media screen and (max-width: 767px) {
+      html.sky body { padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+      html.sky header.hero-gradient { padding-bottom: 128px !important; box-shadow: none; }
+      html.sky .sky-waves svg { height: 150px; }
+      html.sky .sky-eyebrow, html.sky .sky-sub { display: none; }
+      html.sky header h1 { font-size: 17px; line-height: 1.35; font-weight: 600; }
+      html.sky .sky-pills { display: block; }
+      html.sky .sky-now, html.sky .sky-rule { background: none; border: 0; padding: 0; text-align: left; backdrop-filter: none; -webkit-backdrop-filter: none; }
+      html.sky #live-date { font-size: 17px; }
+      html.sky #live-clock { font-size: clamp(42px, 14vw, 84px); }
+      html.sky .sky-rule { display: flex; flex-wrap: wrap; column-gap: 16px; font-size: 15px; margin-top: 4px; }
+      html.sky .sky-rule > div { gap: 6px; }
+      html.sky .sky-rule span { color: #fff; }
+      html.sky .sky-nav { margin-top: 10px; padding-top: 0; border-top: 0; }
+      html.sky .sky-nav > div { margin-left: 0; }
+      html.sky #btn-admin-toggle { min-height: 40px; background: rgba(3,40,36,.42); color: #fff; border: 1px solid rgba(255,255,255,.45); box-shadow: none; }
+      html.sky .xmas-greet { bottom: 74px; }
+
+      html.sky main { position: relative; margin-top: -62px; padding-top: 0; }
+      html.sky #tab-scanner:not(.hidden) { display: flex; flex-direction: column; gap: 16px; }
+      html.sky #tab-scanner > *, html.sky .sky-grid > * { margin-top: 0; }
+      html.sky .sky-grid { display: contents; }
+      html.sky .sky-scan { order: 1; }
+      html.sky .sky-status { order: 2; }
+      html.sky .sky-stats { order: 3; }
+      html.sky .sky-feed { order: 4; }
+      html.sky .sky-scan { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 0; box-shadow: 0 18px 40px -18px rgba(6,56,47,.55); }
+      html.sky #tab-scanner .sky-scan > * { margin-top: 0; }
+      html.sky .sky-head { display: contents; }
+      html.sky .sky-title { order: 1; }
+      html.sky .sky-btns { order: 2; }
+      html.sky .sky-view { order: 3; }
+      html.sky .sky-scan #scan-result-box { order: 4; }
+      html.sky .sky-photo { order: 5; }
+      html.sky .sky-mode { order: 6; }
+      html.sky .sky-btns > button { flex: 1; min-height: 56px; border-radius: 14px; font-size: 18px; }
+
+      #sky-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; background: #fff; border-top: 1px solid #d5e3d2; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+      #sky-tabs::-webkit-scrollbar { display: none; }
+      #sky-tabs .tab-btn { flex: 1 0 auto; min-height: 52px; padding: 0 6px; border-radius: 10px; font-size: clamp(13px, 3.9vw, 16px); white-space: nowrap; color: #48635a; background: none; box-shadow: none; }
+      #sky-tabs .tab-btn.bg-white { background: #d9efd8; color: #0a4f42; }
+      #sky-tabs .tab-btn.hidden { display: none; }
+      #sky-tabs .tab-btn:focus-visible { outline: 3px solid #f4b52e; outline-offset: -3px; }
+      html.sky #xmas-toggle, html.sky #xmas-music { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+      html.sky #retry-bar { bottom: calc(65px + env(safe-area-inset-bottom, 0px)); }
+    }
+    @media print { #sky-tabs { display: none !important; } }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
   <!-- Modern Gradient Header -->
   <header class="hero-gradient text-white shadow-lg no-print">
     <div class="hero-photo" aria-hidden="true"></div>
+    <div class="sky-scene" aria-hidden="true"><div class="sky-mesh"><i></i><i></i><i></i></div><div class="sky-waves"></div></div>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div class="flex items-center gap-3.5">
@@ -243,23 +336,23 @@
             </svg>
           </div>
           <div>
-            <div class="flex items-center gap-2">
+            <div class="sky-eyebrow flex items-center gap-2">
               <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-200">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
                 Smart Attendance System
               </span>
             </div>
             <h1 class="text-lg sm:text-xl font-bold leading-snug tracking-tight text-white">สหกรณ์การเกษตรปฏิรูปที่ดินชุมพลบุรี จำกัด</h1>
-            <p class="text-xs sm:text-sm text-emerald-100/85">ระบบลงเวลาทำงานอัจฉริยะ (QR Code • GPS • ถ่ายภาพยืนยันตัวตน)</p>
+            <p class="sky-sub text-xs sm:text-sm text-emerald-100/85">ระบบลงเวลาทำงานอัจฉริยะ (QR Code • GPS • ถ่ายภาพยืนยันตัวตน)</p>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3">
-          <div class="glass-pill rounded-2xl px-4 py-2.5 text-right">
+        <div class="sky-pills flex flex-wrap items-center gap-3">
+          <div class="sky-now glass-pill rounded-2xl px-4 py-2.5 text-right">
             <div id="live-date" class="text-[11px] text-emerald-100/90">--</div>
             <div id="live-clock" class="text-xl sm:text-2xl font-extrabold font-num tracking-wider text-amber-300 leading-tight">--:--:--</div>
           </div>
-          <div class="glass-pill rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed">
+          <div class="sky-rule glass-pill rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed">
             <div class="flex items-center justify-between gap-3">
               <span class="text-emerald-100/80">เวลาเข้างาน</span>
               <span class="font-bold text-amber-300 font-num">≤ 08:30 น.</span>
@@ -273,7 +366,7 @@
       </div>
 
       <!-- Navigation Bar -->
-      <nav class="mt-4 flex flex-wrap items-center gap-1.5 border-t border-white/15 pt-3.5" aria-label="เมนูหลัก">
+      <nav class="sky-nav mt-4 flex flex-wrap items-center gap-1.5 border-t border-white/15 pt-3.5" aria-label="เมนูหลัก">
         <button type="button" data-tab="scanner" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-white text-emerald-950 shadow-sm">
           สแกนลงเวลา
         </button>
@@ -317,7 +410,7 @@
     <section id="tab-scanner" class="tab-panel anim-in space-y-5">
 
       <!-- Security Status Strip: GPS + Device Lock + Sync -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="sky-status grid grid-cols-1 lg:grid-cols-12 gap-4">
         <!-- GPS Status Card -->
         <div id="gps-status-card" class="lg:col-span-8 rounded-2xl border border-slate-200 bg-white shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all">
           <div class="flex items-start gap-3">
@@ -372,7 +465,7 @@
       </div>
 
       <!-- Today Summary Cards -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div class="sky-stats grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm hover:shadow-md transition-shadow">
           <div class="text-xs font-semibold text-slate-500">ลงเวลาเข้างานวันนี้</div>
           <div class="mt-1.5 flex items-baseline gap-2">
@@ -405,15 +498,15 @@
       </div>
 
       <!-- Main Scanner Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="sky-grid grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Left: Camera QR Scanner -->
-        <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
+        <div class="sky-scan lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+          <div class="sky-head flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="sky-title">
               <h2 class="text-base sm:text-lg font-bold text-slate-900">สแกนบัตร QR Code ประจำตัว</h2>
               <p class="text-xs text-slate-500">ส่องบัตร QR Code เพื่อบันทึกเวลา ตอนเข้างานถ่ายภาพยืนยันตัวตนด้วย ตอนเลิกงานสแกนบัตรอย่างเดียว</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="sky-btns flex items-center gap-2">
               <button type="button" id="btn-start-camera" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold transition-all shadow-md shadow-emerald-700/20">
                 เปิดกล้องสแกน QR
               </button>
@@ -424,7 +517,7 @@
           </div>
 
           <!-- Scan Mode Selector (Locked to Auto for Employees; Admin can override) -->
-          <div class="flex flex-wrap items-center gap-2 bg-slate-50 p-2 rounded-2xl border border-slate-200/80">
+          <div class="sky-mode flex flex-wrap items-center gap-2 bg-slate-50 p-2 rounded-2xl border border-slate-200/80">
             <span class="text-xs font-semibold text-slate-600 px-2">ระบบลงเวลา:</span>
             <button type="button" data-scan-mode="auto" class="scan-mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-700 text-white shadow-sm">
               อัตโนมัติ (เข้างาน → ออกงาน)
@@ -442,7 +535,7 @@
           </div>
 
           <!-- Camera Viewport -->
-          <div class="relative bg-slate-950 rounded-2xl overflow-hidden min-h-[290px] flex flex-col items-center justify-center border border-slate-800 shadow-inner">
+          <div class="sky-view relative bg-slate-950 rounded-2xl overflow-hidden min-h-[290px] flex flex-col items-center justify-center border border-slate-800 shadow-inner">
             <div id="qr-reader" class="w-full"></div>
             <div id="scanner-laser-line" class="scan-laser hidden"></div>
             <div class="scan-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -458,7 +551,7 @@
             </div>
           </div>
 
-          <div class="text-center">
+          <div class="sky-photo text-center">
             <button type="button" id="btn-qr-photo" class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold">กล้องดำหรือสแกนไม่ติด? ถ่ายรูปบัตรแทน</button>
           </div>
 
@@ -482,7 +575,7 @@
         </div>
 
         <!-- Right: Backup ID Entry + Today's Feed -->
-        <div class="lg:col-span-5 space-y-5">
+        <div class="sky-feed lg:col-span-5 space-y-5">
           <!-- Today's Live Activity Feed -->
           <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5">
             <div class="flex items-center justify-between mb-3">
@@ -6294,6 +6387,75 @@
         else setTimeout(auto, 1500);
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+    })();
+  </script>
+
+  <!-- ธีมท้องฟ้าและทุ่งนา: วาดคลื่น ย้ายเมนูลงล่างจอบนมือถือ และหยุดฉากหลังตอนเปิดกล้อง (สไตล์อยู่ใน <head>) -->
+  <script>
+    (function () {
+      var root = document.documentElement;
+      if (!root.classList.contains('sky')) return;
+      var header = document.querySelector('header'), nav = header.querySelector('.sky-nav');
+
+      // เส้นคลื่นเดิมซ้ำ 2 รอบ จึงเลื่อนวนได้โดยไม่เห็นรอยต่อ
+      function wave(y, a, n) {
+        var d = 'M0 ' + y, w = 1200 / n;
+        for (var i = 0; i < n * 2; i++) d += 'q' + w / 4 + ' ' + (-a) + ' ' + w / 2 + ' 0t' + w / 2 + ' 0';
+        return d + 'V200H0Z';
+      }
+      function rice(y, step, h) {
+        var d = '';
+        for (var x = 0; x < 2400; x += step) {
+          var k = (x % 1200) * 7 % 13 - 6, t = h + k;
+          d += 'M' + x + ' ' + (y + 30) + 'q' + k / 3 + ' ' + (-t * .7) + ' ' + (8 + k / 2) + ' ' + (-t) + 'm-4 9q6-2 4-9m-9 17q8-1 7-10';
+        }
+        return d;
+      }
+      function layer(color, body, cls) {
+        return '<svg viewBox="0 0 2400 200" preserveAspectRatio="none" class="' + (cls || '') + '" style="color:' + color + '" fill="currentColor">' + body + '</svg>';
+      }
+      header.querySelector('.sky-waves').innerHTML =
+        layer('var(--f1)', '<path d="' + wave(62, 20, 2) + '"/>') +
+        layer('var(--f2)', '<path d="' + wave(96, 17, 3) + '"/>') +
+        layer('var(--f3)', '<path d="' + wave(132, 13, 2) + '"/><path d="' + rice(128, 20, 46) + '" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>') +
+        layer('#f1f7ee', '<path d="' + wave(186, 7, 2) + '"/>', 'sky-ground');
+
+      // สีเย็นตั้งแต่ 16:00 น. ถึงก่อน 05:00 น.
+      var want = (/[?&]sky=(day|eve)/.exec(location.search) || [])[1];
+      function paint() {
+        var h = new Date().getHours();
+        root.classList.toggle('sky-eve', want ? want === 'eve' : h >= 16 || h < 5);
+      }
+      paint();
+      setInterval(paint, 60000);
+
+      // ปุ่มเมนูชุดเดิมย้ายที่ตามขนาดจอ (ไม่ได้สร้างปุ่มใหม่ การทำงานจึงเหมือนเดิม)
+      var tabs = [].slice.call(nav.querySelectorAll('.tab-btn')), rest = nav.querySelector('.tab-btn ~ div');
+      var bar = document.createElement('nav');
+      bar.id = 'sky-tabs';
+      bar.className = 'no-print';
+      bar.setAttribute('aria-label', 'เมนูหลัก');
+      var small = window.matchMedia('(max-width: 767px)');
+      function placeTabs() {
+        tabs.forEach(function (b) { if (small.matches) bar.appendChild(b); else nav.insertBefore(b, rest); });
+        if (small.matches) document.body.appendChild(bar); else bar.remove();
+        nav.setAttribute('aria-label', small.matches ? 'เมนูผู้ดูแล' : 'เมนูหลัก');
+      }
+      placeTabs();
+      if (small.addEventListener) small.addEventListener('change', placeTabs); else small.addListener(placeTabs);
+
+      // หยุดฉากหลังตั้งแต่เริ่มเปิดกล้องจนปิด (รวมตอนถ่ายหน้า) และเมื่อส่วนหัวพ้นจอ
+      var offscreen = false;
+      var cams = ['btn-stop-camera', 'btn-outing-stop-cam', 'selfie-modal'].map(function (id) { return document.getElementById(id); });
+      function pause() {
+        root.classList.toggle('sky-pause', offscreen || cams.some(function (e) { return !e.classList.contains('hidden'); }));
+      }
+      var watch = new MutationObserver(pause);
+      cams.forEach(function (e) { watch.observe(e, { attributes: true, attributeFilter: ['class'] }); });
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (list) { offscreen = !list[list.length - 1].isIntersecting; pause(); }).observe(header);
+      }
+      pause();
     })();
   </script>
 </body>
