@@ -182,6 +182,11 @@
 
     /* Toast: เลื่อนเข้า */
     @keyframes toastIn { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
+    /* ข้อความแจ้งเตือน: ต้องอยู่เหนือทุกหน้าต่าง (สูงสุดในหน้านี้คือ 10000) คอมอยู่มุมขวาล่าง มือถืออยู่บนสุดของส่วนที่มองเห็น (placeToasts) */
+    #toast-container { --k: 1; position: fixed; z-index: 10050; right: 16px; bottom: 16px; width: calc(100% - 32px); max-width: 24rem; box-sizing: border-box;
+      display: flex; flex-direction: column; gap: calc(8px * var(--k)); pointer-events: none; }
+    #toast-container.on-phone { right: auto; bottom: auto; max-width: none; padding: calc(12px * var(--k)); }
+    #toast-container > div { pointer-events: auto; cursor: pointer; font-size: calc(14px * var(--k)); line-height: 1.45; padding: calc(12px * var(--k)) calc(16px * var(--k)); border-radius: calc(16px * var(--k)); overflow-wrap: anywhere; }
     .toast-in { animation: toastIn .35s var(--ease-out) both; backdrop-filter: blur(6px); }
 
     /* Modal: เปิดแบบนุ่ม */
@@ -300,7 +305,7 @@
   </header>
 
   <!-- Toast Container -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none no-print"></div>
+  <div id="toast-container" class="no-print" aria-live="polite"></div>
 
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -478,38 +483,6 @@
 
         <!-- Right: Backup ID Entry + Today's Feed -->
         <div class="lg:col-span-5 space-y-5">
-          <!-- Manual Backup Card (Admin Only) -->
-          <div id="manual-entry-card" class="admin-only hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <h2 class="text-base font-bold text-slate-900">กรอกรหัสพนักงาน (กรณีบัตร QR ชำรุด)</h2>
-                <p class="text-xs text-slate-500">ยังคงต้องผ่านการตรวจ GPS และล็อกเครื่อง ตอนเข้างานต้องถ่ายภาพยืนยันตัวตนตามปกติ</p>
-              </div>
-              <span class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">เวลาจริง</span>
-            </div>
-
-            <div class="space-y-3">
-              <div class="admin-only hidden">
-                <label for="sim-emp-select" class="block text-xs font-semibold text-slate-700 mb-1">เลือกพนักงาน (เฉพาะผู้ดูแล)</label>
-                <select id="sim-emp-select" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
-              </div>
-
-              <div>
-                <label for="manual-code-input" class="block text-xs font-semibold text-slate-700 mb-1">รหัสพนักงานของท่าน</label>
-                <input type="text" id="manual-code-input" placeholder="กรอกรหัส เช่น SKP-001" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-num focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              </div>
-
-              <div class="grid grid-cols-2 gap-2.5 pt-1">
-                <button type="button" id="btn-manual-in" class="py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold transition-all shadow-sm">
-                  ลงเวลาเข้างาน
-                </button>
-                <button type="button" id="btn-manual-out" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold transition-all shadow-sm">
-                  ลงเวลาออกงาน
-                </button>
-              </div>
-            </div>
-          </div>
-
           <!-- Today's Live Activity Feed -->
           <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5">
             <div class="flex items-center justify-between mb-3">
@@ -820,6 +793,9 @@
           </div>
 
           <div class="flex flex-wrap gap-2 shrink-0">
+            <button type="button" id="btn-add-record" class="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold transition-colors shadow-sm">
+              + เพิ่มเวลาแทนพนักงาน
+            </button>
             <button type="button" id="btn-reset-log-filters" class="px-3.5 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-sm font-semibold transition-colors">
               ล้างตัวกรอง
             </button>
@@ -1129,27 +1105,47 @@
     </div>
   </div>
 
-  <!-- ผู้ดูแลตรวจ/แก้สถานะเข้างาน -->
-  <div id="review-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-3 max-h-[92vh] overflow-y-auto">
+  <!-- ผู้ดูแลแก้รายการลงเวลา: เวลา และสถานะ อยู่ในหน้าต่างเดียว -->
+  <div id="review-modal" role="dialog" aria-modal="true" aria-labelledby="review-title" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-3 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">ตรวจ / แก้สถานะเข้างาน</h3>
-        <button type="button" id="review-modal-close" class="text-slate-400 hover:text-slate-700 text-sm font-bold px-2 py-1">✕</button>
+        <h3 id="review-title" class="text-base font-bold text-slate-900">แก้ไขรายการลงเวลา</h3>
+        <button type="button" id="review-modal-close" aria-label="ปิด" class="text-slate-500 hover:text-slate-700 text-base font-bold px-3 py-2">✕</button>
+      </div>
+      <div id="review-pick" class="hidden grid grid-cols-1 gap-2">
+        <label class="block text-xs font-semibold text-slate-700">พนักงาน
+          <select id="review-emp" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-num focus:outline-none focus:ring-2 focus:ring-emerald-500"></select></label>
+        <label class="block text-xs font-semibold text-slate-700">วันที่
+          <input type="date" id="review-date" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-num focus:outline-none focus:ring-2 focus:ring-emerald-500" /></label>
       </div>
       <p id="review-modal-info" class="text-sm text-slate-700">--</p>
       <div>
-        <label for="review-note" class="block text-xs font-semibold text-slate-700 mb-1">เหตุผล / อ้างอิง (จำเป็น ยกเว้นกดอนุมัติ)</label>
-        <input type="text" id="review-note" maxlength="200" placeholder="เช่น ใบลาเลขที่ 12/2569, หนังสือสั่งไปราชการ" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <label for="review-note" class="block text-xs font-semibold text-slate-700 mb-1">เหตุผล / อ้างอิง</label>
+        <input type="text" id="review-note" maxlength="200" placeholder="เช่น ลืมสแกน, มือถือเสีย, ใบลาเลขที่ 12/2569" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <p id="review-note-hint" class="text-xs text-slate-600 mt-1"></p>
       </div>
-      <div class="grid grid-cols-1 gap-2">
-        <button type="button" data-decision="approve" class="review-btn px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold">อนุมัติตามที่แจ้ง</button>
-        <button type="button" data-decision="reject" class="review-btn px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold">ไม่อนุมัติ (นับเป็นเข้าสาย)</button>
-        <button type="button" data-decision="halfday" class="review-btn px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 hover:bg-slate-100">เปลี่ยนเป็น ลาครึ่งวันเช้า</button>
-        <button type="button" data-decision="official" class="review-btn px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 hover:bg-slate-100">เปลี่ยนเป็น ไปราชการ/งานนอกสถานที่</button>
-        <button type="button" data-decision="late" class="review-btn px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 hover:bg-slate-100">เปลี่ยนเป็น มาสาย</button>
-        <button type="button" data-decision="to_out" class="review-btn px-4 py-2 rounded-xl border border-sky-300 bg-sky-50 text-sm font-semibold text-sky-900 hover:bg-sky-100">ย้ายเวลาเข้าไปเป็นเวลาออก (ลืมสแกนเข้าตอนเช้า)</button>
+      <div class="rounded-2xl border border-sky-300 bg-sky-50 p-3 space-y-2">
+        <h4 class="text-sm font-bold text-sky-900">แก้เวลา</h4>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="block text-xs font-semibold text-slate-700"><span id="review-in-label">เวลาเข้า</span>
+            <input type="time" id="review-in" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-num focus:outline-none focus:ring-2 focus:ring-emerald-500" /></label>
+          <label class="block text-xs font-semibold text-slate-700">เวลาออก
+            <input type="time" id="review-out" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-num focus:outline-none focus:ring-2 focus:ring-emerald-500" /></label>
+        </div>
+        <button type="button" id="review-time-save" class="w-full px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white text-sm font-bold">บันทึกเวลา</button>
+        <p class="text-xs text-sky-900">ระบบคิดตรงเวลาหรือสายให้เองจากเวลาที่ใส่</p>
       </div>
-      <p class="text-[11px] text-slate-500">ถ้ารู้เวลาเข้าจริง ให้ใช้ปุ่ม “บันทึกเข้า” ในหน้าสแกน (โหมดผู้ดูแล) ระบบจะคิดสายจากเวลาที่ใส่</p>
+      <div id="review-status-box" class="rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+        <h4 class="text-sm font-bold text-slate-900">แก้สถานะเข้างาน (เวลาเดิม)</h4>
+        <div class="grid grid-cols-1 gap-2">
+          <button type="button" data-decision="approve" class="review-btn px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-sm font-bold">อนุมัติตามที่แจ้ง</button>
+          <button type="button" data-decision="reject" class="review-btn px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-sm font-bold">ไม่อนุมัติ (นับเป็นเข้าสาย)</button>
+          <button type="button" data-decision="halfday" class="review-btn px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50">เปลี่ยนเป็น ลาครึ่งวันเช้า</button>
+          <button type="button" data-decision="official" class="review-btn px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50">เปลี่ยนเป็น ไปราชการ/งานนอกสถานที่</button>
+          <button type="button" data-decision="late" class="review-btn px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50">เปลี่ยนเป็น มาสาย</button>
+          <button type="button" data-decision="to_out" class="review-btn px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50">ย้ายเวลาเข้าไปเป็นเวลาออก (ลืมสแกนเข้าตอนเช้า)</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1401,6 +1397,7 @@
       const REASON_OFFICIAL = 'ไปราชการ/งานนอกสถานที่';
       const REASON_FORGOT = 'ลืมสแกนเข้า';
       const REVIEW_PENDING = 'รอตรวจ';
+      const REVIEW_OK = 'อนุมัติ';
       const REVIEW_NO = 'ไม่อนุมัติ';
       const MIN_CHECKOUT_GAP_MINS = 30;    // เว้นอย่างน้อย 30 นาทีหลังเข้างาน กันเผลอสแกนเบิ้ลตอนเช้า
       const MIN_OUTING_RETURN_MINS = 2;    // เว้นอย่างน้อย 2 นาทีหลังแจ้งออก กันสแกนกลับเบิ้ล
@@ -1540,7 +1537,7 @@
             return { status: 'late', lateMins: pmLate, pending, label: `ลาครึ่งวันเช้า + สาย (${fmtMins(pmLate)})` + tag };
           }
           if (reason === REASON_OFFICIAL) return { status: 'leave', lateMins: 0, pending, label: 'ไปราชการช่วงเช้า' + tag };
-          if (reason === REASON_FORGOT) return { status: 'forgot', lateMins: 0, pending, label: 'ลืมสแกนเข้า (รอเติมเวลาจริง)' + tag };
+          if (reason === REASON_FORGOT) return { status: 'forgot', lateMins: 0, pending, label: review === REVIEW_OK ? 'ลืมสแกนเข้า (อนุมัติแล้ว)' : 'ลืมสแกนเข้า (รอเติมเวลาจริง)' + tag };
         }
         const lateMins = storedMins(stored, mins - WORK_START_MIN);
         return { status: 'late', lateMins, pending: false, label: `เข้าสาย (${fmtMins(lateMins)})` + (review === REVIEW_NO ? ' • ไม่อนุมัติ' : '') };
@@ -1637,9 +1634,43 @@
         }
       }
 
+      // กำลังปิดหรือรีเฟรชหน้า: คำขอที่ค้างอยู่ถูกเบราว์เซอร์ยกเลิก ไม่ใช่การบันทึกล้มเหลว จึงไม่ขึ้นข้อความแดง
+      let pageLeaving = false;
+      function markLeaving() {
+        pageLeaving = true;
+        setTimeout(() => { pageLeaving = false; }, 3000);
+      }
+      window.addEventListener('beforeunload', markLeaving);
+      window.addEventListener('pagehide', markLeaving);
+      window.addEventListener('pageshow', () => { pageLeaving = false; });
+
+      // มือถือ: วางข้อความไว้บนสุดของส่วนที่ตามองเห็นจริง และคงขนาดตัวอักษรเท่าเดิม
+      // แม้เบราว์เซอร์เปิดแบบ "เว็บไซต์เดสก์ท็อป" (หน้ากว้างราว 980 แล้วย่อลง) หรือผู้ใช้ซูมหน้าอยู่
+      function placeToasts() {
+        const box = document.getElementById('toast-container');
+        const vv = window.visualViewport;
+        if (!box || IS_DESKTOP || !vv) return;
+        const o = window.screen.orientation && window.screen.orientation.type;
+        const landscape = o ? /^landscape/.test(o) : window.matchMedia('(orientation: landscape)').matches;
+        const sides = [window.screen.width, window.screen.height];
+        let real = landscape ? Math.max(...sides) : Math.min(...sides);
+        // บางเบราว์เซอร์แจ้งขนาดจอเป็นแบบคอมไปด้วย ให้คิดเป็นมือถือทั่วไป
+        const desktopSite = !IS_IOS && !IS_ANDROID && IS_TOUCH_ONLY;
+        if (!real || (desktopSite && real >= 900)) real = landscape ? 850 : 412;
+        const k = Math.min(3, Math.max(0.3, vv.width / real));
+        box.classList.add('on-phone');
+        box.style.setProperty('--k', k.toFixed(3));
+        box.style.left = `${vv.offsetLeft}px`;
+        box.style.top = `${vv.offsetTop}px`;
+        box.style.width = `${vv.width}px`;
+      }
+      if (window.visualViewport) {
+        ['resize', 'scroll'].forEach((ev) => window.visualViewport.addEventListener(ev, placeToasts));
+      }
+
       function showToast(message, type) {
         const container = document.getElementById('toast-container');
-        if (!container) return;
+        if (!container || pageLeaving) return;
         const colors = {
           success: 'bg-emerald-800 text-white border-emerald-700',
           warning: 'bg-amber-600 text-white border-amber-500',
@@ -1647,13 +1678,17 @@
           info: 'bg-slate-800 text-white border-slate-700'
         };
         const toast = document.createElement('div');
-        toast.className = `toast-in pointer-events-auto rounded-2xl border px-4 py-3 text-sm font-medium shadow-xl transition-opacity duration-300 ${colors[type] || colors.info}`;
+        toast.className = `toast-in border font-medium shadow-xl transition-opacity duration-300 ${colors[type] || colors.info}`;
         toast.textContent = message;
+        if (type === 'error') toast.setAttribute('role', 'alert');
+        placeToasts();
         container.appendChild(toast);
-        setTimeout(() => {
+        const close = () => {
           toast.style.opacity = '0';
           setTimeout(() => toast.remove(), 300);
-        }, 3500);
+        };
+        toast.addEventListener('click', close);
+        setTimeout(close, type === 'error' || type === 'warning' ? 7000 : 3500);
       }
 
       function openConfirmModal(title, message, onConfirm) {
@@ -1745,6 +1780,9 @@
           }
           return r;
         } catch (e) {
+          if (payload.type === 'admin_data' || payload.type === 'me') {
+            return { ok: false, network: true, message: 'โหลดข้อมูลล่าสุดไม่ได้ ข้อมูลที่บันทึกไว้แล้วไม่หาย กรุณาตรวจอินเทอร์เน็ตแล้วกดโหลดใหม่' };
+          }
           return { ok: false, network: true, message: 'ส่งข้อมูลไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วกด “ลองส่งใหม่”' };
         } finally {
           if (timer) clearTimeout(timer);
@@ -3013,61 +3051,119 @@
       }
 
       let reviewTarget = null;
-      function openReviewModal(date, empId) {
-        const l = logs.find((x) => x.date === date && x.empId === empId);
-        if (!l) return;
-        reviewTarget = { date, empId };
-        const emp = employees.find((e) => e.id === empId) || { name: empId };
-        const ev = evaluateCheckIn(l.checkIn, l.dayOff, l);
-        document.getElementById('review-modal-info').textContent =
-          `${emp.name} (${empId}) วันที่ ${formatThaiDate(date)} • เข้า ${l.checkIn || '-'} • ออก ${l.checkOut || '-'} • สถานะ: ${ev.label}` + (l.note ? ` • หมายเหตุ: ${l.note}` : '');
+      const findRecord = (date, empId) => logs.find((x) => x.date === date && x.empId === empId);
+      const canReviewStatus = (l, ev) => Boolean(l.checkIn && ev.status !== 'normal') || ev.status === 'forgot';
+      const padTime = (v) => (timeToMinutes(v || '') === null ? '' : minToHhmm(timeToMinutes(v)));
+
+      // เปิดจากปุ่มท้ายแถว (รู้คนและวันที่แล้ว) หรือปุ่ม "เพิ่มเวลาแทนพนักงาน" (เลือกคนและวันที่ในหน้าต่าง)
+      function openReviewModal(date, empId, pick) {
+        document.getElementById('review-pick').classList.toggle('hidden', !pick);
+        if (pick) {
+          document.getElementById('review-emp').innerHTML = '<option value="">เลือกพนักงาน</option>' +
+            employees.map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.id)} ${escapeHtml(e.name)}</option>`).join('');
+          const day = document.getElementById('review-date');
+          day.max = getLocalDateStr(new Date());
+          day.value = date;
+        }
         document.getElementById('review-note').value = '';
-        const modal = document.getElementById('review-modal');
-        modal.querySelector('[data-decision="approve"]').classList.toggle('hidden', !l.inReason || l.inReason === REASON_LATE);
-        modal.querySelector('[data-decision="to_out"]').classList.toggle('hidden', !(l.checkIn && !l.checkOut));
-        ['halfday', 'official', 'late'].forEach((k) => modal.querySelector(`[data-decision="${k}"]`).classList.toggle('hidden', !l.checkIn));
-        modal.classList.remove('hidden');
+        fillReview(date, empId);
+        document.getElementById('review-modal').classList.remove('hidden');
       }
+
+      function fillReview(date, empId) {
+        reviewTarget = { date, empId };
+        const l = findRecord(date, empId);
+        const emp = employees.find((e) => e.id === empId) || { name: empId };
+        const ev = l ? evaluateCheckIn(l.checkIn, l.dayOff, l) : { status: 'none', label: '-' };
+        const forgot = ev.status === 'forgot';
+        document.getElementById('review-modal-info').textContent = !empId ? 'เลือกพนักงานและวันที่ก่อน'
+          : !l ? `${emp.name} (${empId}) วันที่ ${formatThaiDate(date)} ยังไม่มีรายการลงเวลา`
+          : `${emp.name} (${empId}) วันที่ ${formatThaiDate(date)} • เข้า ${l.checkIn || '-'} • ออก ${l.checkOut || '-'} • สถานะ: ${ev.label}` + (l.note ? ` • หมายเหตุ: ${l.note}` : '');
+        document.getElementById('review-note-hint').textContent = forgot ? 'ไม่ต้องใส่ก็ได้ ถ้าใส่เวลาจริงหรือกดอนุมัติ'
+          : l && l.inReason && l.inReason !== REASON_LATE ? 'จำเป็นต้องใส่ ยกเว้นกดอนุมัติ' : 'จำเป็นต้องใส่ อย่างน้อย 3 ตัวอักษร';
+        // ลืมสแกนเข้า: เว้นช่องไว้ให้ใส่เวลาที่มาถึงจริง ไม่เอาเวลาที่เพิ่งสแกนมาใส่ให้
+        document.getElementById('review-in-label').textContent = forgot ? 'เวลาที่มาถึงจริง' : 'เวลาเข้า';
+        document.getElementById('review-in').value = l && !forgot ? padTime(l.checkIn) : '';
+        document.getElementById('review-out').value = l ? padTime(l.checkOut) : '';
+        const show = (k, on) => document.querySelector(`#review-modal [data-decision="${k}"]`).classList.toggle('hidden', !on);
+        document.getElementById('review-status-box').classList.toggle('hidden', !l || !canReviewStatus(l, ev));
+        if (!l) return;
+        show('approve', l.inReason && l.inReason !== REASON_LATE);
+        document.querySelector('#review-modal [data-decision="approve"]').textContent = forgot ? 'อนุมัติ โดยไม่ใส่เวลาจริง (ไม่นับสาย)' : 'อนุมัติตามที่แจ้ง';
+        show('to_out', l.checkIn && !l.checkOut);
+        ['halfday', 'official', 'late'].forEach((k) => show(k, l.checkIn));
+      }
+
       function closeReviewModal() {
         document.getElementById('review-modal').classList.add('hidden');
         reviewTarget = null;
       }
 
-      // ผู้ดูแลบันทึก/แก้เวลาแทนพนักงาน (เก็บเหตุผลและประวัติการแก้ไขไว้ในชีต)
-      async function adminManualRecord(code, action) {
-        if (!isAdminUnlocked) return;
-        const empId = String(code || '').trim().toUpperCase();
-        if (!empId) {
-          showToast('กรุณาเลือกหรือกรอกรหัสพนักงาน', 'warning');
-          return;
+      // ช่องเวลาที่ผู้ดูแลเปลี่ยนไปจากเดิม (ช่องว่าง = ไม่แก้)
+      function reviewTimeChanges() {
+        const l = findRecord(reviewTarget.date, reviewTarget.empId) || {};
+        const forgot = evaluateCheckIn(l.checkIn, l.dayOff, l).status === 'forgot';
+        const tIn = document.getElementById('review-in').value.slice(0, 5);
+        const tOut = document.getElementById('review-out').value.slice(0, 5);
+        const list = [];
+        if (tIn && (forgot || tIn !== padTime(l.checkIn))) list.push({ action: 'in', time: tIn });
+        if (tOut && tOut !== padTime(l.checkOut)) list.push({ action: 'out', time: tOut });
+        return { l, forgot, tIn, tOut, list };
+      }
+
+      // ระหว่างรอระบบกลางตอบ (หลายวินาที) ล็อกปุ่มทั้งหน้าต่าง กันกดซ้ำและให้เห็นว่ากำลังทำงาน
+      async function sendReview(btn, payloads, doneText) {
+        const target = reviewTarget;
+        const controls = document.querySelectorAll('#review-modal .review-btn, #review-time-save, #review-emp, #review-date');
+        const text = btn.textContent;
+        controls.forEach((b) => { b.disabled = true; });
+        btn.textContent = 'กำลังบันทึก...';
+        let r = null;
+        let saved = 0;
+        for (const payload of payloads) {
+          r = await api({ pin: sessionAdminPin, date: target.date, empId: target.empId, ...payload });
+          if (!r.ok) break;
+          saved++;
         }
-        const emp = employees.find((e) => String(e.id).toUpperCase() === empId);
-        if (!emp) {
-          showToast(`ไม่พบรหัสพนักงาน ${empId}`, 'error');
-          return;
-        }
-        const label = action === 'in' ? 'เข้า' : 'ออก';
-        const timeIn = window.prompt(`เวลา${label}งานของ ${emp.name} (เช่น 08:15)\nเว้นว่าง = เวลาปัจจุบัน`, '');
-        if (timeIn === null) return;
-        if (timeIn.trim() && !/^\d{2}:\d{2}$/.test(timeIn.trim())) {
-          showToast('รูปแบบเวลาต้องเป็น HH:mm เช่น 08:15', 'error');
-          return;
-        }
-        const dateIn = window.prompt('วันที่ แบบ ค.ศ. ปปปป-ดด-วว (เช่น 2026-11-25)\nเว้นว่าง = วันนี้', '');
-        if (dateIn === null) return;
-        if (dateIn.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(dateIn.trim())) {
-          showToast('รูปแบบวันที่ต้องเป็น ปปปป-ดด-วว (ค.ศ.)', 'error');
-          return;
-        }
-        const note = window.prompt('เหตุผลที่บันทึกแทน (จำเป็น) เช่น ลืมสแกน, มือถือเสีย, อบรมนอกสถานที่', '');
-        if (note === null) return;
-        const r = await api({ type: 'admin_record', pin: sessionAdminPin, empId, action, time: timeIn.trim(), date: dateIn.trim(), note: note.trim() });
+        controls.forEach((b) => { b.disabled = false; });
+        btn.textContent = text;
         if (r.ok) {
-          showToast(`บันทึกเวลา${label}ให้ ${emp.name} วันที่ ${formatThaiDate(r.date)} ${r.time} น. แล้ว (${humanizeMinsText(r.status)})`, 'success');
-          loadAdminData(true);
+          showToast(doneText(r), 'success');
+          if (reviewTarget === target) closeReviewModal();
         } else {
-          showToast(r.message || 'บันทึกไม่สำเร็จ', 'error');
+          showToast((saved ? 'บันทึกเวลาเข้าแล้ว แต่เวลาออกยังไม่ได้บันทึก: ' : '') + (r.message || 'บันทึกไม่สำเร็จ'), 'error');
         }
+        if (saved) loadAdminData(true);
+      }
+
+      // แก้หรือเติมเวลาแทนพนักงาน (เก็บเหตุผลและประวัติการแก้ไขไว้ในชีต)
+      function saveReviewTime(btn) {
+        if (!reviewTarget) return;
+        if (!reviewTarget.empId || !reviewTarget.date) { showToast('กรุณาเลือกพนักงานและวันที่', 'warning'); return; }
+        const { l, forgot, tIn, tOut, list } = reviewTimeChanges();
+        if (!list.length) {
+          showToast(forgot ? 'กรุณาใส่เวลาที่มาถึงจริง' : 'ยังไม่ได้แก้เวลา กรุณาใส่เวลาเข้าหรือเวลาออก', 'warning');
+          document.getElementById('review-in').focus();
+          return;
+        }
+        const from = timeToMinutes(tIn || l.checkIn || '');
+        const to = timeToMinutes(tOut || '');
+        if (from !== null && to !== null && from >= to) { showToast('เวลาเข้าต้องมาก่อนเวลาออก', 'warning'); return; }
+        // เวลาที่สแกนจริงของรายการลืมสแกน: มาถึงหลังจากนั้นไม่ได้
+        if (forgot && tIn && l.checkIn && from > timeToMinutes(l.checkIn)) {
+          showToast(`เวลาที่มาถึงจริงต้องไม่หลังเวลาที่สแกนไว้ (${l.checkIn} น.)`, 'warning');
+          return;
+        }
+        const typed = document.getElementById('review-note').value.trim();
+        if (typed.length < 3 && !forgot) {
+          showToast('กรุณาระบุเหตุผล อย่างน้อย 3 ตัวอักษร', 'warning');
+          document.getElementById('review-note').focus();
+          return;
+        }
+        const note = typed.length >= 3 ? typed : 'เติมเวลาเข้าจริง (ลืมสแกนเข้า)';
+        const text = list.map((c) => `${c.action === 'in' ? 'เข้า' : 'ออก'} ${c.time} น.`).join(' ');
+        sendReview(btn, list.map((c) => ({ type: 'admin_record', ...c, note })),
+          (r) => `บันทึกเวลา${text} แล้ว` + (list.length === 1 ? ` (${humanizeMinsText(r.status)})` : ''));
       }
 
       function stopSelfieStreamOnly() {
@@ -4076,22 +4172,20 @@
       }
 
       function populateDropdowns() {
-        const simSelect = document.getElementById('sim-emp-select');
         const kpiEmpFilter = document.getElementById('kpi-emp-filter');
         const kpiDeptFilter = document.getElementById('kpi-dept-filter');
         const logDeptFilter = document.getElementById('log-dept-filter');
 
-        const prevSim = simSelect.value;
         const prevKpiEmp = kpiEmpFilter.value;
         const prevKpiDept = kpiDeptFilter.value;
         const prevLogDept = logDeptFilter.value;
 
-        simSelect.innerHTML = employees.length
-          ? employees.map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.id)} — ${escapeHtml(e.name)}</option>`).join('')
-          : '<option value="">ยังไม่มีรายชื่อพนักงาน</option>';
         const outingAdminSel = document.getElementById('outing-admin-emp');
-        if (outingAdminSel) outingAdminSel.innerHTML = simSelect.innerHTML;
-        if (employees.some((e) => e.id === prevSim)) simSelect.value = prevSim;
+        if (outingAdminSel) {
+          outingAdminSel.innerHTML = employees.length
+            ? employees.map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.id)} — ${escapeHtml(e.name)}</option>`).join('')
+            : '<option value="">ยังไม่มีรายชื่อพนักงาน</option>';
+        }
 
         // v4: ตัวเลือก "ภาพรวม" มีเฉพาะผู้ดูแล พนักงานได้ข้อมูลของตัวเองคนเดียว
         kpiEmpFilter.innerHTML = (isAdminUnlocked ? '<option value="all">เจ้าหน้าที่ทุกคน (ภาพรวม)</option>' : '') +
@@ -4336,10 +4430,7 @@
           const inStatusHtml = evIn.status === 'none'
             ? '<span class="text-slate-400 text-xs">-</span>'
             : `<span class="px-2 py-0.5 rounded-full text-xs font-semibold ${inBadgeClass(evIn)}">${escapeHtml(evIn.label)}</span>`;
-          const canReview = Boolean(l.checkIn && evIn.status !== 'normal') || evIn.status === 'forgot';
-          const reviewBtn = canReview
-            ? `<button type="button" data-log-date="${escapeHtml(l.date)}" data-log-emp="${escapeHtml(l.empId)}" class="review-log-btn text-xs font-semibold ${evIn.pending ? 'text-amber-700' : 'text-slate-600'} hover:underline">${evIn.pending ? 'ตรวจ' : 'แก้สถานะ'}</button> `
-            : '';
+          const reviewBtn = `<button type="button" data-log-date="${escapeHtml(l.date)}" data-log-emp="${escapeHtml(l.empId)}" class="review-log-btn text-xs font-semibold ${evIn.pending ? 'text-amber-700' : 'text-slate-600'} hover:underline">${evIn.pending ? 'ตรวจ' : 'แก้ไข'}</button> `;
 
           const outStatusHtml = evOut.status === 'early'
             ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">${escapeHtml(evOut.label)}</span>`
@@ -4444,7 +4535,7 @@
         if (scoreLabel) scoreLabel.textContent = isAdminUnlocked ? 'คะแนน KPI เฉลี่ย' : 'คะแนน KPI ของฉัน';
         const tableHint = document.getElementById('kpi-table-hint');
         if (tableHint) tableHint.textContent = isAdminUnlocked ? 'คลิกที่ชื่อเจ้าหน้าที่เพื่อเจาะจงดูข้อมูลรายคน' : 'สรุปคะแนนของคุณตามช่วงที่เลือกด้านบน';
-        // v3: สแกนกล้องเป็นการลงเวลาของตัวเองเสมอ ผู้ดูแลบันทึกแทนผ่านช่องกรอกรหัสเท่านั้น
+        // v3: สแกนกล้องเป็นการลงเวลาของตัวเองเสมอ ผู้ดูแลบันทึกแทนที่หน้าประวัติลงเวลา (openReviewModal)
         document.querySelectorAll('.scan-mode-btn').forEach((b) => {
           if (b.dataset.scanMode !== 'auto') b.classList.add('hidden');
         });
@@ -4726,20 +4817,6 @@
                 : 'scan-mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-200') + adminCls;
             });
           });
-        });
-
-        document.getElementById('sim-emp-select').addEventListener('change', (e) => {
-          document.getElementById('manual-code-input').value = e.target.value;
-        });
-
-        document.getElementById('btn-manual-in').addEventListener('click', () => {
-          const code = document.getElementById('manual-code-input').value.trim();
-          adminManualRecord(code, 'in');
-        });
-
-        document.getElementById('btn-manual-out').addEventListener('click', () => {
-          const code = document.getElementById('manual-code-input').value.trim();
-          adminManualRecord(code, 'out');
         });
 
         // Photo Verification Modal controls (including front/back camera switch)
@@ -5181,26 +5258,33 @@
           showToast('ยกเลิกแล้ว ยังไม่ได้บันทึกเวลา', 'info');
         });
 
-        // หน้าต่างตรวจ/แก้สถานะ (ผู้ดูแล)
+        // หน้าต่างแก้ไขรายการลงเวลา (ผู้ดูแล)
+        document.getElementById('btn-add-record').addEventListener('click', () => {
+          openReviewModal(document.getElementById('log-date-filter').value || getLocalDateStr(new Date()), '', true);
+        });
+        ['review-emp', 'review-date'].forEach((id) => document.getElementById(id).addEventListener('change', () => {
+          fillReview(document.getElementById('review-date').value, document.getElementById('review-emp').value);
+        }));
         document.getElementById('review-modal-close').addEventListener('click', closeReviewModal);
+        document.getElementById('review-time-save').addEventListener('click', (e) => saveReviewTime(e.currentTarget));
         document.querySelectorAll('#review-modal .review-btn').forEach((btn) => {
-          btn.addEventListener('click', async () => {
+          btn.addEventListener('click', () => {
             if (!reviewTarget) return;
             const decision = btn.dataset.decision;
             const note = document.getElementById('review-note').value.trim();
+            // ใส่เวลาไว้แล้วแต่กดปุ่มสถานะ: ไม่ให้เวลาที่ใส่หายไปเงียบ ๆ
+            const edit = reviewTimeChanges();
+            if (edit.list.length) {
+              if (decision === 'approve' && edit.forgot) { saveReviewTime(btn); return; }
+              showToast('มีเวลาที่แก้ไว้แต่ยังไม่ได้บันทึก กรุณากด “บันทึกเวลา” ก่อน', 'warning');
+              return;
+            }
             if (decision !== 'approve' && note.length < 3) {
               showToast('กรุณาระบุเหตุผล อย่างน้อย 3 ตัวอักษร', 'warning');
               document.getElementById('review-note').focus();
               return;
             }
-            const r = await api({ type: 'admin_review', pin: sessionAdminPin, date: reviewTarget.date, empId: reviewTarget.empId, decision, note });
-            if (r.ok) {
-              showToast(`บันทึกแล้ว: ${r.message || ''}`, 'success');
-              closeReviewModal();
-              loadAdminData(true);
-            } else {
-              showToast(r.message || 'บันทึกไม่สำเร็จ', 'error');
-            }
+            sendReview(btn, [{ type: 'admin_review', decision, note }], (r) => `บันทึกแล้ว: ${r.message || ''}`);
           });
         });
 

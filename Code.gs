@@ -663,7 +663,7 @@ function inStatusText(mins, cfg, dayOff, reason, review) {
       return (mins > pm ? 'ลาครึ่งวันเช้า แต่เข้าสาย (' + fmtMins(mins - pm) + ')' : 'ลาครึ่งวันเช้า') + pending;
     }
     if (reason === REASON.OFFICIAL) return 'ไปราชการ/งานนอกสถานที่ช่วงเช้า' + pending;
-    if (reason === REASON.FORGOT) return 'ลืมสแกนเข้า (รอผู้ดูแลเติมเวลาจริง)' + pending;
+    if (reason === REASON.FORGOT) return review === REVIEW.OK ? 'ลืมสแกนเข้า (อนุมัติแล้ว)' : 'ลืมสแกนเข้า (รอผู้ดูแลเติมเวลาจริง)' + pending;
   }
   return 'เข้าสาย (' + fmtMins(mins - start) + ')' + (review === REVIEW.NO ? ' (ไม่อนุมัติ ' + reason + ')' : '');
 }
