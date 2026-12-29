@@ -1,5 +1,5 @@
 /*
- * Service worker ของแอปลงเวลา (ทำให้ติดตั้งเป็นแอปบนมือถือได้)
+ * Service worker ของหน้าลงเวลา (แสดงหน้า offline.html เมื่อไม่มีอินเทอร์เน็ต)
  *
  * กติกาที่ตั้งใจไว้ (ไม่ต้องแก้ไฟล์นี้เวลาอัปเดตหน้าเว็บ):
  * 1. หน้าเว็บ (index.html, manual.html) ดึงจากอินเทอร์เน็ตใหม่ทุกครั้ง
@@ -7,17 +7,14 @@
  *    ถ้าไม่มีเน็ต จะแสดงหน้า offline.html แทน
  * 2. ไม่แตะการเรียก Google Apps Script, Google Sheets, กล้อง, GPS หรือไฟล์จากเว็บอื่นเลย
  *    (ทุกอย่างที่ไม่ใช่ไฟล์ในเว็บนี้ ปล่อยให้เบราว์เซอร์จัดการเองตามปกติ)
- * 3. เก็บไว้ในเครื่องเฉพาะไอคอน manifest และหน้า offline.html
+ * 3. เก็บไว้ในเครื่องเฉพาะไอคอนและหน้า offline.html
  *
- * ถ้าวันหนึ่งต้องการล้างแคชของทุกเครื่อง ให้เปลี่ยนเลขใน CACHE ด้านล่าง เช่น v1 เป็น v2
+ * ถ้าวันหนึ่งต้องการล้างแคชของทุกเครื่อง ให้เปลี่ยนเลขใน CACHE ด้านล่าง เช่น v2 เป็น v3
  */
-const CACHE = "skp-pwa-v1";
+const CACHE = "skp-pwa-v2";
 const PRECACHE = [
   "./offline.html",
-  "./manifest.webmanifest",
   "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/apple-touch-icon.png",
   "./icons/favicon-32.png",
 ];
 
@@ -70,9 +67,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // ไอคอน/manifest ที่เก็บไว้: ใช้ของในเครื่องก่อน แล้วอัปเดตเบื้องหลัง
+  // ไอคอนที่เก็บไว้: ใช้ของในเครื่องก่อน แล้วอัปเดตเบื้องหลัง
   const path = url.pathname;
-  if (/\/icons\/|manifest\.webmanifest$/.test(path)) {
+  if (/\/icons\//.test(path)) {
     event.respondWith(
       caches.open(CACHE).then((c) =>
         c.match(req).then((hit) => {
