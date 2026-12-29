@@ -460,6 +460,10 @@
             </div>
           </div>
 
+          <div class="text-center">
+            <button type="button" id="btn-qr-photo" class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold">กล้องดำหรือสแกนไม่ติด? ถ่ายรูปบัตรแทน</button>
+          </div>
+
           <!-- Scan Result Feedback Banner -->
           <div id="scan-result-box" class="hidden rounded-2xl p-4 border transition-all">
             <div class="flex items-center justify-between gap-3">
@@ -615,6 +619,12 @@
               <p class="text-xs text-slate-400 max-w-sm mx-auto">ระบบยังคงตรวจสอบพิกัด GPS พื้นที่สหกรณ์และสิทธิ์เครื่อง สแกนบัตรอย่างเดียว ไม่ต้องถ่ายรูป</p>
             </div>
           </div>
+
+          <div class="text-center">
+            <button type="button" id="btn-outing-qr-photo" class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold">กล้องดำหรือสแกนไม่ติด? ถ่ายรูปบัตรแทน</button>
+          </div>
+          <input type="file" id="qr-photo-input" accept="image/*" capture="environment" class="hidden">
+          <div id="qr-photo-decoder" class="hidden"></div>
 
           <select id="outing-admin-emp" class="hidden"></select><button type="button" id="btn-outing-admin-submit" class="hidden"></button>
         </div>
@@ -1959,8 +1969,8 @@
         return pdpaConsent ? { accepted: true, version: PDPA_VERSION, acceptedAt: pdpaConsent.acceptedAt } : null;
       }
       function showPdpaModal() {
-        if (cameraRunning) stopCamera();
-        if (outingCameraRunning) stopOutingCamera();
+        stopCamera();
+        stopOutingCamera();
         const chk = document.getElementById('pdpa-check');
         chk.checked = false;
         document.getElementById('pdpa-accept').disabled = true;
@@ -1992,8 +2002,8 @@
 
       function requireSession() {
         if (IS_DESKTOP && !session) {
-          if (cameraRunning) stopCamera();
-          if (outingCameraRunning) stopOutingCamera();
+          stopCamera();
+          stopOutingCamera();
           openLoginModal();
           return false;
         }
@@ -2002,8 +2012,8 @@
           return false;
         }
         if (session) return true;
-        if (cameraRunning) stopCamera();
-        if (outingCameraRunning) stopOutingCamera();
+        stopCamera();
+        stopOutingCamera();
         openLoginModal('กรุณาเข้าสู่ระบบก่อนสแกน');
         return false;
       }
@@ -2339,7 +2349,7 @@
             ? 'ไม่ได้รับสิทธิ์กล้อง: แตะ “aA” ที่ช่องที่อยู่เว็บ > การตั้งค่าเว็บไซต์ > กล้อง > อนุญาต แล้วโหลดหน้าใหม่ (หรือ การตั้งค่า > Safari > กล้อง > อนุญาต)'
             : 'ไม่ได้รับสิทธิ์กล้อง: แตะรูปแม่กุญแจที่ช่องที่อยู่เว็บ > สิทธิ์ > กล้อง > อนุญาต แล้วโหลดหน้าใหม่';
         }
-        if (name === 'NoPicture') return 'กล้องเปิดแล้วแต่ไม่มีภาพ: ดูว่าไม่มีอะไรบังเลนส์หลัง ปิดแอปอื่นที่ใช้กล้อง แล้วลองใหม่ ถ้ายังดำ ให้ปิดเครื่องแล้วเปิดใหม่ หากไม่หาย ถ่ายภาพหน้าจอนี้ส่งผู้ดูแล';
+        if (name === 'NoPicture') return 'กล้องเปิดแล้วแต่ไม่มีภาพ: กดปุ่ม “ถ่ายรูปบัตรแทน” ใต้กรอบนี้เพื่อลงเวลาได้เลย ถ้าต้องการใช้กล้องสแกน ให้ปิดเครื่องแล้วเปิดใหม่ หากไม่หาย ถ่ายภาพหน้าจอนี้ส่งผู้ดูแล';
         if (/NotReadable|TrackStart|Abort/i.test(name)) return 'กล้องถูกใช้งานโดยแอปอื่นอยู่ กรุณาปิดแอปกล้อง/LINE/วิดีโอคอล แล้วลองใหม่';
         if (/NotFound|Overconstrained|DevicesNotFound/i.test(name)) return 'ไม่พบกล้องที่ใช้งานได้บนอุปกรณ์นี้';
         return 'เปิดกล้องไม่สำเร็จ (' + (name || 'ไม่ทราบสาเหตุ') + ') กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง';
@@ -2349,6 +2359,7 @@
       // iPhone บางเครื่องแจ้งว่าเปิดกล้องได้แล้ว แต่ไม่ส่งภาพมา (จอดำ) จึงต้องรอเห็นภาพจริงก่อนถือว่าเปิดสำเร็จ
       // ถ้าไม่มีภาพ จะลองเลนส์หลังตัวอื่น แล้วจึงแจ้งข้อความ คืนค่าเป็นตัวสแกนที่ใช้งานได้
       const CAMERA_PICTURE_WAIT_MS = 4000;
+      const CAMERA_CODE_VERSION = '29-12-2026';   // แสดงในข้อความแจ้งปัญหา ให้รู้ว่าเครื่องนั้นโหลดหน้าเว็บรุ่นใด
       let qrCameraStarting = false;   // แตะเปิดกล้องแล้ว แต่ภาพยังไม่ขึ้น (รอขออนุญาต/กล้องกำลังเริ่ม)
       let qrPictureWaiting = false;   // กล้องเปิดแล้ว กำลังรอภาพหรือกำลังลองเลนส์อื่น ห้ามเปิดซ้อน
 
@@ -2357,40 +2368,53 @@
         return (st && st.getVideoTracks && st.getVideoTracks()[0]) || null;
       }
 
-      // มีภาพจริงหรือไม่: มีเฟรมแล้ว และไม่ใช่สีดำสนิททั้งภาพ
+      // มีภาพจริงหรือไม่: วิดีโอเล่นอยู่ และไม่ใช่สีดำทั้งภาพ (สีดำของวิดีโอบางเครื่องมีค่าราว 16 จึงใช้เกณฑ์ 24)
       function qrVideoHasPicture(video) {
         const track = qrVideoTrack(video);
         if (track && (track.muted || track.readyState === 'ended')) return false;
-        if (video.readyState < 2 || !video.videoWidth) return false;
+        // paused หรือเวลาไม่เดิน = วิดีโอยังไม่เริ่มเล่น ไลบรารีจะไม่อ่าน QR และหน้าจอยังดำ
+        if (video.readyState < 2 || !video.videoWidth || video.paused || !video.currentTime) return false;
         try {
           const c = document.createElement('canvas');
           c.width = c.height = 24;
           const g = c.getContext('2d');
           g.drawImage(video, 0, 0, 24, 24);
           const d = g.getImageData(0, 0, 24, 24).data;
-          for (let i = 0; i < d.length; i += 4) if (d[i] > 6 || d[i + 1] > 6 || d[i + 2] > 6) return true;
+          for (let i = 0; i < d.length; i += 4) if (d[i] > 24 || d[i + 1] > 24 || d[i + 2] > 24) return true;
           return false;
         } catch (e) { return true; }   // ตรวจสีไม่ได้ ถือว่ามีภาพ
       }
 
-      async function waitForQrPicture(video) {
+      async function waitForQrPicture(video, cancelled) {
+        let nudged = false;
         for (let waited = 0; waited < CAMERA_PICTURE_WAIT_MS;) {
+          if (cancelled()) return false;
           if (qrVideoHasPicture(video)) return true;
+          // วิดีโอค้างไม่ยอมเล่น: ต่อภาพเข้าวิดีโอใหม่แล้วสั่งเล่นอีกครั้ง 1 ครั้ง
+          if (!nudged && waited >= 2000 && (video.paused || video.readyState < 2)) {
+            nudged = true;
+            const st = video.srcObject;
+            video.onabort = video.onerror = null;
+            video.srcObject = null;
+            video.srcObject = st;
+            Promise.resolve(video.play()).catch(() => {});
+          }
           await new Promise((r) => setTimeout(r, 100));
           if (!document.hidden) waited += 100;
         }
         return qrVideoHasPicture(video);
       }
 
-      // ปิดกล้องที่ไม่มีภาพ: คำสั่ง stop ของไลบรารีอาจล้มเหลวหรือค้างในกรณีนี้ จึงปิดกล้องและล้างกรอบเองด้วย
-      async function discardQrScanner(scanner, box, video) {
-        const track = qrVideoTrack(video);
+      // ปิดกล้องให้ได้แน่นอน: คำสั่ง stop ของไลบรารีล้มเหลวหรือค้างเมื่อวิดีโอไม่เคยเล่น จึงปิดตัวกล้องและลบภาพเองด้วย
+      async function discardQrScanner(cam, box) {
+        cam.ready = false;
+        if (cam.track) cam.track.stop();
         await Promise.race([
-          Promise.resolve().then(() => scanner.stop()).catch(() => {}),
+          Promise.resolve().then(() => cam.scanner.stop()).catch(() => {}),
           new Promise((r) => setTimeout(r, 800))
         ]);
-        if (track) track.stop();
-        if (box) box.innerHTML = '';
+        if (cam.video) cam.video.remove();
+        if (box && !box.querySelector('video')) box.innerHTML = '';
       }
 
       // เลนส์หลังตัวอื่น เรียงเลนส์เดี่ยวปกติขึ้นก่อน เลนส์รวม/มุมกว้างพิเศษ/ซูมไว้ท้าย
@@ -2403,53 +2427,196 @@
         } catch (e) { return []; }
       }
 
-      async function startQrScanner(readerId, config, onScan) {
-        const box = document.getElementById(readerId);
+      // หน้าลงเวลาและหน้าออกนอกสำนักงานใช้กล้องชุดเดียวกัน ต่างกันแค่ชื่อส่วนประกอบบนหน้าจอ
+      const QR_VIEWS = {
+        main: { reader: 'qr-reader', placeholder: 'camera-placeholder', laser: 'scanner-laser-line', start: 'btn-start-camera', stop: 'btn-stop-camera' },
+        outing: { reader: 'outing-qr-reader', placeholder: 'outing-cam-placeholder', laser: 'outing-laser-line', start: 'btn-outing-start-cam', stop: 'btn-outing-stop-cam' }
+      };
+      let qrOpening = null;     // หน้าที่กำลังเปิดกล้องอยู่ ('main' | 'outing')
+      let qrOpenSeq = 0;        // เพิ่มทุกครั้งที่เปิดหรือยกเลิก รอบเก่าที่ยังค้างจะรู้ว่าถูกยกเลิกแล้ว
+      let qrOpeningCam = null;  // กล้องที่เปิดแล้วแต่ยังรอภาพ
+
+      // state: 'off' | 'opening' | 'on'  ปุ่มปิดกล้องแสดงตั้งแต่เริ่มเปิด จะได้ยกเลิกได้ตลอด
+      function setCameraUi(view, state) {
+        const v = QR_VIEWS[view];
+        document.getElementById(v.placeholder).classList.toggle('hidden', state === 'on');
+        document.getElementById(v.laser).classList.toggle('hidden', state !== 'on');
+        document.getElementById(v.start).classList.toggle('hidden', state !== 'off');
+        document.getElementById(v.stop).classList.toggle('hidden', state === 'off');
+      }
+
+      function cancelQrOpening(view) {
+        if (qrOpening !== view) return Promise.resolve();
+        const cam = qrOpeningCam;
+        qrOpenSeq++;
+        qrOpening = qrOpeningCam = null;
+        qrCameraStarting = qrPictureWaiting = false;
+        setCameraUi(view, 'off');
+        return cam ? discardQrScanner(cam, document.getElementById(QR_VIEWS[view].reader)) : Promise.resolve();
+      }
+
+      // คืนค่า { scanner, video, track } เมื่อเห็นภาพจริงแล้ว  ถ้าผู้ใช้กดปิดระหว่างรอ จะโยน { name: 'Cancelled' }
+      async function startQrScanner(view, config, onScan) {
+        const box = document.getElementById(QR_VIEWS[view].reader);
+        const seq = ++qrOpenSeq;
+        const cancelled = () => seq !== qrOpenSeq;
         const open = async (camera) => {
-          const scanner = new Html5Qrcode(readerId);
-          const state = { scanner, ready: false };
+          const scanner = new Html5Qrcode(QR_VIEWS[view].reader);
+          const cam = { scanner, ready: false };
           // ยังไม่รับผลสแกนจนกว่าหน้าเว็บจะรู้ว่ากล้องเปิดแล้ว ไม่เช่นนั้นจะสั่งปิดกล้องไม่ได้
-          await scanner.start(camera, config, (text) => { if (state.ready) onScan(text); }, () => {});
-          return state;
+          await scanner.start(camera, config, (text) => { if (cam.ready) onScan(text); }, () => {});
+          cam.video = [...box.querySelectorAll('video')].pop() || null;
+          cam.track = qrVideoTrack(cam.video);
+          if (cancelled()) { await discardQrScanner(cam, box); throw { name: 'Cancelled' }; }
+          qrOpeningCam = cam;
+          return cam;
         };
+        qrOpening = view;
         qrCameraStarting = true;
+        setCameraUi(view, 'opening');
         try {
           let cam;
           try {
             cam = await open({ facingMode: 'environment' });
           } catch (err) {
             const name = String((err && err.name) || err || '');
-            if (/NotAllowed|Permission|Secure/i.test(name)) throw err;
+            if (cancelled() || /NotAllowed|Permission|Secure/i.test(name)) throw err;
             cam = await open({ facingMode: 'user' });
           }
           qrPictureWaiting = true;
           const notes = [];
           let retries = null;
           for (;;) {
-            const video = box && box.querySelector('video');
-            if (!video || await waitForQrPicture(video)) {
+            const { video, track } = cam;
+            const seen = !video || await waitForQrPicture(video, cancelled);
+            if (cancelled()) throw { name: 'Cancelled' };   // cancelQrOpening ปิดกล้องให้แล้ว
+            if (seen) {
               cam.ready = true;
-              return cam.scanner;
+              watchQrPicture(view, cam);
+              return cam;
             }
-            const track = qrVideoTrack(video);
-            notes.push(`${video.videoWidth}x${video.videoHeight}/${video.readyState}/${!track ? 'none' : track.muted ? 'muted' : track.readyState}`);
+            notes.push(qrVideoState(cam));
             const usedId = track && track.getSettings ? track.getSettings().deviceId : '';
-            await discardQrScanner(cam.scanner, box, video);
+            qrOpeningCam = null;
+            await discardQrScanner(cam, box);
+            if (cancelled()) throw { name: 'Cancelled' };
             if (!retries) {
               retries = await otherRearCameras(usedId);
               if (!retries.length) retries = [{ facingMode: 'environment' }];   // มีเลนส์หลังตัวเดียว: เปิดตัวเดิมใหม่ 1 ครั้ง
+              if (cancelled()) throw { name: 'Cancelled' };
               showToast('กล้องยังไม่มีภาพ กำลังลองเปิดใหม่ให้ กรุณารอสักครู่', 'info');
             }
             cam = null;
             while (!cam && retries.length) {
-              try { cam = await open(retries.shift()); } catch (e) { notes.push(String((e && e.name) || e).slice(0, 40)); }
+              try { cam = await open(retries.shift()); } catch (e) {
+                if (cancelled()) throw { name: 'Cancelled' };
+                notes.push(String((e && e.name) || e).slice(0, 40));
+              }
             }
             if (!cam) throw { name: 'NoPicture', detail: notes.join(' | ') };
           }
+        } catch (err) {
+          if (cancelled()) throw { name: 'Cancelled' };
+          setCameraUi(view, 'off');
+          throw err;
         } finally {
-          qrCameraStarting = false;
-          qrPictureWaiting = false;
+          if (!cancelled()) {
+            qrOpening = qrOpeningCam = null;
+            qrCameraStarting = false;
+            qrPictureWaiting = false;
+          }
         }
+      }
+
+      function qrVideoState({ video, track }) {
+        return `${video.videoWidth}x${video.videoHeight}/${video.readyState}/${!track ? 'none' : track.muted ? 'muted' : track.readyState}${video.paused ? '/paused' : ''}`;
+      }
+
+      // กล้องที่เคยมีภาพแล้วหยุดส่งภาพกลางทาง (4 วินาทีติดกัน): ปิดให้และบอกสาเหตุ ไม่ปล่อยให้เส้นสแกนวิ่งบนจอดำ
+      function watchQrPicture(view, cam) {
+        const { video, track } = cam;
+        if (!video) return;
+        let last = -1, still = 0;
+        cam.watch = setInterval(() => {
+          if (document.hidden) return;
+          const frozen = !video.isConnected || video.paused || video.readyState < 2 || video.currentTime === last
+            || (track && (track.muted || track.readyState === 'ended'));
+          last = video.currentTime;
+          still = frozen ? still + 1 : 0;
+          if (still < 4) return;
+          const err = { name: 'NoPicture', detail: 'หยุดกลางทาง ' + qrVideoState(cam) };
+          (view === 'main' ? stopCamera : stopOutingCamera)();
+          cameraFailed(view, err);
+        }, 1000);
+      }
+
+      function cameraFailed(view, err) {
+        if (err && err.name === 'Cancelled') return;
+        if (err && err.name === 'NoPicture') {
+          const v = (navigator.userAgent.match(/Version\/([\d.]+)/) || [])[1];
+          const where = `${IS_IOS ? 'iOS' : 'เครื่องอื่น'}${v ? ' ' + v : ''} ${IS_STANDALONE ? 'ไอคอน' : 'เบราว์เซอร์'}`;
+          showCameraNote(QR_VIEWS[view].placeholder, cameraErrorMessage(err), `${err.detail} | ${where} | รุ่น ${CAMERA_CODE_VERSION}`);
+        }
+        showToast(cameraErrorMessage(err), 'error');
+      }
+
+      // ==================== ถ่ายรูปบัตรแทนการส่องกล้อง ====================
+      // ใช้แอปกล้องของเครื่องถ่าย แล้วอ่าน QR จากรูปในเครื่อง รูปไม่ถูกส่งหรือเก็บไว้ที่ใด
+      let qrPhotoView = 'main';
+
+      function openQrPhoto(view) {
+        if (view === 'main' ? !canOpenMainCamera() : !canOpenOutingCamera()) return;
+        if (typeof Html5Qrcode === 'undefined') {
+          showToast('ไม่สามารถเปิดโมดูลกล้องได้ในขณะนี้', 'error');
+          return;
+        }
+        stopCamera();
+        stopOutingCamera();
+        qrPhotoView = view;
+        const input = document.getElementById('qr-photo-input');
+        input.value = '';
+        input.click();   // ต้องอยู่ในการแตะปุ่มโดยตรง ไม่เช่นนั้น iPhone ไม่เปิดกล้อง
+      }
+
+      async function onQrPhotoChosen(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const view = qrPhotoView, action = outingAction;
+        showToast('กำลังอ่าน QR จากรูป...', 'info');
+        const text = await readQrFromPhoto(file);
+        if (!text) {
+          showToast('อ่าน QR จากรูปไม่ได้ กรุณาถ่ายใหม่ให้ QR ชัด เต็มภาพ และไม่มีแสงสะท้อน', 'error');
+          return;
+        }
+        showCameraNote(QR_VIEWS[view].placeholder, '');
+        if (view === 'main') initiateAttendance(text);
+        else initiateOuting(text, action);
+      }
+
+      // รูปจากมือถือใหญ่มาก จึงย่อก่อนอ่าน ลองทั้งภาพหลายขนาด แล้วลองเฉพาะกลางภาพ
+      async function readQrFromPhoto(file) {
+        const url = URL.createObjectURL(file);
+        try {
+          const img = new Image();
+          await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = url; });
+          for (const [part, size] of [[1, 1000], [1, 600], [0.6, 900], [1, 1600]]) {
+            const sw = img.naturalWidth * part, sh = img.naturalHeight * part;
+            const k = Math.min(1, size / Math.max(sw, sh));
+            const c = document.createElement('canvas');
+            c.width = Math.round(sw * k);
+            c.height = Math.round(sh * k);
+            c.getContext('2d').drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+            const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+            try {
+              const text = await new Html5Qrcode('qr-photo-decoder').scanFile(new File([blob], 'qr.png', { type: 'image/png' }), false);
+              if (text) return text;
+            } catch (e) { /* ไม่พบ QR ในขนาดนี้ ลองขนาดถัดไป */ }
+          }
+        } catch (e) { /* เปิดรูปไม่ได้ */ } finally {
+          URL.revokeObjectURL(url);
+          document.getElementById('qr-photo-decoder').innerHTML = '';
+        }
+        return '';
       }
 
       // แสดงสาเหตุค้างไว้ในกรอบกล้อง (ข้อความเด้งหายเร็ว ถ่ายภาพหน้าจอส่งผู้ดูแลไม่ทัน)
@@ -2761,14 +2928,14 @@
           // ระบบกลางรุ่นเก่า: ถ้าให้เลือกเหตุผล เหตุผลจะหายไปเฉยๆ จึงบันทึกเป็นเวลาเข้าแบบเดิม และเตือนให้แจ้งผู้ดูแล
           showToast(OLD_SERVER_MSG, 'warning');
         } else if (actionType === 'in' && !dayOff && nowMins !== null && nowMins > WORK_START_MIN) {
-          if (cameraRunning) stopCamera();
+          stopCamera();
           openReasonModal(nowMins, proceedScan);
           return;
         }
 
         // เตือนก่อนสแกนออกก่อนเวลา (วันทำงานปกติ)
         if (actionType === 'out' && !dayOff && nowMins !== null && nowMins < WORK_END_MIN) {
-          if (cameraRunning) stopCamera();
+          stopCamera();
           openConfirmModal(
             'ยืนยันการลงเวลาเลิกงานก่อนกำหนด?',
             `ขณะนี้เวลา ${getLocalTimeStr()} น. (ยังไม่ถึง ${minToHhmm(WORK_END_MIN)} น.) หากยืนยันจะถือว่า “ออกก่อนเวลากำหนด” หากต้องการออกไปทำธุระหรือปฏิบัติงานระหว่างวัน กรุณากด “ยกเลิก” แล้วใช้แท็บ “ออกนอกสำนักงาน” แทน`,
@@ -2942,8 +3109,8 @@
           return;
         }
         // ปิดกล้องสแกน ไม่ให้อ่านบัตรใบเดิมซ้ำแล้วขึ้นข้อความทับผลที่บันทึก
-        if (cameraRunning) stopCamera();
-        if (outingCameraRunning) stopOutingCamera();
+        stopCamera();
+        stopOutingCamera();
         if (ctx.kind === 'outing') finalizeOuting(ctx, '');
         else finalizeAttendance(ctx, '');
       }
@@ -3558,8 +3725,7 @@
         if (r.network || r.retry) showRetry(r.message, () => finalizeOuting(ctx, photoDataUrl));
       }
 
-      function startOutingCamera() {
-        if (outingCameraRunning || qrPictureWaiting) return;
+      function canOpenOutingCamera() {
         // เปิดกล้องทันทีภายในการแตะปุ่ม (iPhone ต้องการ) ถ้า GPS แค่เก่า/ยังไม่มา ให้ดึงใหม่เบื้องหลัง
         // ระบบยังตรวจ GPS ซ้ำตอนสแกนบัตรได้ใน initiateAttendance/initiateOuting
         const gpsCheck = checkGpsEligibility();
@@ -3570,22 +3736,27 @@
             if (gpsCheck.code === 'low_accuracy' || gpsCheck.code === 'out_of_range') showToast('ตำแหน่งล่าสุดยังไม่ผ่าน ระบบกำลังอ่าน GPS ใหม่ให้ ส่องบัตรได้เลย', 'info');
           } else {
             showToast(gpsCheck.reason, 'error');
-            return;
+            return false;
           }
         }
         const nowM = timeToMinutes(getLocalTimeStr());
         if (outingAction === 'out') {
           if (!isAdminUnlocked && nowM !== null && (nowM < OUTING_START_MIN || nowM > OUTING_END_MIN)) {
             showToast('แจ้งออกนอกสำนักงานได้เฉพาะในเวลางาน (08:00 – 16:30 น.) เท่านั้น', 'error');
-            return;
+            return false;
           }
           if ((document.getElementById('outing-reason').value || '').trim().length < 3) {
             showToast('กรุณาระบุสถานที่หรือเหตุผลให้ชัดเจน (อย่างน้อย 3 ตัวอักษร) ก่อนเปิดกล้อง', 'warning');
             document.getElementById('outing-reason').focus();
-            return;
+            return false;
           }
         }
-        if (cameraRunning) stopCamera();
+        return true;
+      }
+
+      function startOutingCamera() {
+        if (outingCameraRunning || qrPictureWaiting || !canOpenOutingCamera()) return;
+        stopCamera();
         if (typeof Html5Qrcode === 'undefined') {
           showToast('ไม่สามารถเปิดโมดูลกล้องได้ในขณะนี้', 'error');
           return;
@@ -3599,33 +3770,24 @@
           lastScannedAt = now;
           initiateOuting(decodedText, outingAction);
         };
-        startQrScanner('outing-qr-reader', config, onScan)
-          .then((scanner) => {
-            outingQrCode = scanner;
+        startQrScanner('outing', config, onScan)
+          .then((cam) => {
+            outingQrCode = cam;
             outingCameraRunning = true;
-            document.getElementById('outing-cam-placeholder').classList.add('hidden');
-            document.getElementById('outing-laser-line').classList.remove('hidden');
-            document.getElementById('btn-outing-start-cam').classList.add('hidden');
-            document.getElementById('btn-outing-stop-cam').classList.remove('hidden');
+            setCameraUi('outing', 'on');
           })
-          .catch((err) => {
-            if (err && err.name === 'NoPicture') showCameraNote('outing-cam-placeholder', cameraErrorMessage(err), err.detail);
-            showToast(cameraErrorMessage(err), 'error');
-          });
+          .catch((err) => cameraFailed('outing', err));
       }
 
+      // หน้าจอกลับเป็น "ปิดกล้อง" ทันทีเสมอ ไม่ขึ้นกับว่าไลบรารีสั่งปิดสำเร็จหรือไม่
       function stopOutingCamera() {
-        if (!outingCameraRunning || !outingQrCode) return Promise.resolve();
-        return outingQrCode.stop().then(() => {
-          outingQrCode.clear();
-          outingCameraRunning = false;
-          document.getElementById('outing-cam-placeholder').classList.remove('hidden');
-          document.getElementById('outing-laser-line').classList.add('hidden');
-          document.getElementById('btn-outing-start-cam').classList.remove('hidden');
-          document.getElementById('btn-outing-stop-cam').classList.add('hidden');
-        }).catch(() => {
-          outingCameraRunning = false;
-        });
+        if (!outingCameraRunning || !outingQrCode) return cancelQrOpening('outing');
+        const cam = outingQrCode;
+        outingQrCode = null;
+        outingCameraRunning = false;
+        clearInterval(cam.watch);
+        setCameraUi('outing', 'off');
+        return discardQrScanner(cam, document.getElementById('outing-qr-reader'));
       }
 
       function renderOutingSection() {
@@ -3685,8 +3847,7 @@
       }
 
       // ==================== CAMERA QR SCANNER ====================
-      function startCamera() {
-        if (cameraRunning || qrPictureWaiting) return;
+      function canOpenMainCamera() {
         // เปิดกล้องทันทีภายในการแตะปุ่ม (iPhone ต้องการ) ถ้า GPS แค่เก่า/ยังไม่มา ให้ดึงใหม่เบื้องหลัง
         // ระบบยังตรวจ GPS ซ้ำตอนสแกนบัตรได้ใน initiateAttendance/initiateOuting
         const gpsCheck = checkGpsEligibility();
@@ -3697,18 +3858,18 @@
             if (gpsCheck.code === 'low_accuracy' || gpsCheck.code === 'out_of_range') showToast('ตำแหน่งล่าสุดยังไม่ผ่าน ระบบกำลังอ่าน GPS ใหม่ให้ ส่องบัตรได้เลย', 'info');
           } else {
             showToast(gpsCheck.reason, 'error');
-            return;
+            return false;
           }
         }
+        return true;
+      }
+
+      function startCamera() {
+        if (cameraRunning || qrPictureWaiting || !canOpenMainCamera()) return;
         if (typeof Html5Qrcode === 'undefined') {
           showToast('ไม่สามารถเปิดโมดูลกล้องได้ในขณะนี้', 'error');
           return;
         }
-        const placeholder = document.getElementById('camera-placeholder');
-        const laser = document.getElementById('scanner-laser-line');
-        const btnStart = document.getElementById('btn-start-camera');
-        const btnStop = document.getElementById('btn-stop-camera');
-
         showCameraNote('camera-placeholder', '');
         const config = { fps: 10, qrbox: { width: 220, height: 220 } };
 
@@ -3720,33 +3881,23 @@
           initiateAttendance(decodedText);
         };
 
-        startQrScanner('qr-reader', config, onScanSuccess)
-          .then((scanner) => {
-            html5QrCode = scanner;
+        startQrScanner('main', config, onScanSuccess)
+          .then((cam) => {
+            html5QrCode = cam;
             cameraRunning = true;
-            placeholder.classList.add('hidden');
-            laser.classList.remove('hidden');
-            btnStart.classList.add('hidden');
-            btnStop.classList.remove('hidden');
+            setCameraUi('main', 'on');
           })
-          .catch((err) => {
-            if (err && err.name === 'NoPicture') showCameraNote('camera-placeholder', cameraErrorMessage(err), err.detail);
-            showToast(cameraErrorMessage(err), 'error');
-          });
+          .catch((err) => cameraFailed('main', err));
       }
 
       function stopCamera() {
-        if (!cameraRunning || !html5QrCode) return Promise.resolve();
-        return html5QrCode.stop().then(() => {
-          html5QrCode.clear();
-          cameraRunning = false;
-          document.getElementById('camera-placeholder').classList.remove('hidden');
-          document.getElementById('scanner-laser-line').classList.add('hidden');
-          document.getElementById('btn-start-camera').classList.remove('hidden');
-          document.getElementById('btn-stop-camera').classList.add('hidden');
-        }).catch(() => {
-          cameraRunning = false;
-        });
+        if (!cameraRunning || !html5QrCode) return cancelQrOpening('main');
+        const cam = html5QrCode;
+        html5QrCode = null;
+        cameraRunning = false;
+        clearInterval(cam.watch);
+        setCameraUi('main', 'off');
+        return discardQrScanner(cam, document.getElementById('qr-reader'));
       }
 
       // ==================== KPI CALCULATIONS ====================
@@ -4480,8 +4631,8 @@
             ? 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-white text-emerald-950 shadow-sm'
             : 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all text-emerald-100 hover:bg-white/10') + adminCls;
         });
-        if (tabName !== 'scanner' && cameraRunning) stopCamera();
-        if (tabName !== 'outing' && outingCameraRunning) stopOutingCamera();
+        if (tabName !== 'scanner') stopCamera();
+        if (tabName !== 'outing') stopOutingCamera();
         if (tabName === 'kpi') renderKpiSection();
         if (tabName === 'outing') renderOutingSection();
       }
@@ -4498,6 +4649,9 @@
         // Outing tab controls
         document.getElementById('btn-outing-start-cam').addEventListener('click', startOutingCamera);
         document.getElementById('btn-outing-stop-cam').addEventListener('click', stopOutingCamera);
+        document.getElementById('btn-qr-photo').addEventListener('click', () => openQrPhoto('main'));
+        document.getElementById('btn-outing-qr-photo').addEventListener('click', () => openQrPhoto('outing'));
+        document.getElementById('qr-photo-input').addEventListener('change', onQrPhotoChosen);
         document.querySelectorAll('.outing-action-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             outingAction = btn.dataset.outingAction;
