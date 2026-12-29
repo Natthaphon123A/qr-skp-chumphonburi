@@ -17,7 +17,8 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <style>
     /* โหมดผู้ดูแลบนจอคอม: ใช้ความกว้างจอมากขึ้น */
-    body.admin-wide header > div, body.admin-wide main { max-width: 1600px; }
+    /* เฉพาะกล่องเนื้อหา ฉากหลังของส่วนหัว (รูปหมู่ คลื่น ไฟ) ต้องเต็มจอเสมอ */
+    body.admin-wide header > .max-w-7xl, body.admin-wide main { max-width: 1600px; }
 
     body {
       font-family: 'Sarabun', 'Inter', sans-serif;
@@ -235,7 +236,7 @@
     var SKY_THEME = true;
     if (SKY_THEME) document.documentElement.classList.add('sky');
   </script>
-  <style>
+  <style id="sky-style">
     .sky-scene { display: none; }
     @media screen {
       html.sky { --s1:#053b35; --s2:#0b6156; --s3:#2f9079; --s4:#ffd28a; --b1:#12a083; --b2:#ffb765; --b3:#0a7d8c; --f1:#6fb37a; --f2:#2f8f5b; --f3:#11644a; }
@@ -281,7 +282,7 @@
       html.sky .sky-pills { display: block; }
       html.sky .sky-now, html.sky .sky-rule { background: none; border: 0; padding: 0; text-align: left; backdrop-filter: none; -webkit-backdrop-filter: none; }
       html.sky #live-date { font-size: 17px; }
-      html.sky #live-clock { font-size: clamp(42px, 14vw, 84px); }
+      html.sky #live-clock { font-size: clamp(42px, calc(14vw / var(--fit)), 84px); }
       html.sky .sky-rule { display: flex; flex-wrap: wrap; column-gap: 16px; font-size: 15px; margin-top: 4px; }
       html.sky .sky-rule > div { gap: 6px; }
       html.sky .sky-rule span { color: #fff; }
@@ -311,7 +312,7 @@
 
       #sky-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; background: #fff; border-top: 1px solid #d5e3d2; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
       #sky-tabs::-webkit-scrollbar { display: none; }
-      #sky-tabs .tab-btn { flex: 1 0 auto; min-height: 52px; padding: 0 6px; border-radius: 10px; font-size: clamp(13px, 3.9vw, 16px); white-space: nowrap; color: #48635a; background: none; box-shadow: none; }
+      #sky-tabs .tab-btn { flex: 1 0 auto; min-height: 52px; padding: 0 6px; border-radius: 10px; font-size: clamp(13px, calc(3.9vw / var(--fit)), 16px); white-space: nowrap; color: #48635a; background: none; box-shadow: none; }
       #sky-tabs .tab-btn.bg-white { background: #d9efd8; color: #0a4f42; }
       #sky-tabs .tab-btn.hidden { display: none; }
       #sky-tabs .tab-btn:focus-visible { outline: 3px solid #f4b52e; outline-offset: -3px; }
@@ -319,7 +320,64 @@
       html.sky #retry-bar { bottom: calc(65px + env(safe-area-inset-bottom, 0px)); }
     }
     @media print { #sky-tabs { display: none !important; } }
+
+    /* กล่องข้อความแจ้งเตือนคิดขนาดเองอยู่แล้ว (placeToasts) ไม่ต้องขยายซ้ำ */
+    html.phone-fit #toast-container { zoom: calc(1 / var(--fit)); }
+    /* vh, vw ถูกขยายตามไปด้วย ต้องหารกลับทุกที่ (--fit = 1 เมื่อไม่ได้ขยาย) */
+    html { --fit: 1; }
+    html.phone-fit body { min-height: calc(100vh / var(--fit)); }
+    html.phone-fit .max-h-\[92vh\] { max-height: calc(92vh / var(--fit)); }
+    html.phone-fit .max-h-\[45vh\] { max-height: calc(45vh / var(--fit)); }
   </style>
+  <!-- มือถือที่เบราว์เซอร์เปิดแบบ "เว็บไซต์เดสก์ท็อป" เอง (Chrome ทำเองได้ในเครื่อง RAM 8 GB ขึ้นไป) หน้าจะกว้างราว 980 แล้วย่อลงจนตัวเล็ก
+       เว็บสั่งปิดโหมดนั้นไม่ได้ จึงขยายหน้ากลับให้เท่าจอจริงและใช้หน้าตาแบบมือถือ คอมและแท็บเล็ตไม่เข้าเงื่อนไขนี้ -->
+  <script>
+    (function () {
+      var root = document.documentElement;
+      function touchOnly() {
+        try {
+          var uad = navigator.userAgentData;
+          if (/Android|iPhone|iPod/i.test(navigator.userAgent) || (uad && (uad.mobile === true || /Android|iOS/i.test(uad.platform || '')))) return true;
+          return navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+        } catch (e) { return false; }
+      }
+      // จำนวนเท่าที่ต้องขยาย (1 = หน้ากว้างพอดีจอแล้ว ไม่ต้องทำอะไร)
+      function ratio() {
+        var a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
+        if (!a || a >= 600 || !touchOnly() || !matchMedia('(min-width: 768px)').matches) return 1;
+        var o = screen.orientation && screen.orientation.type;
+        // ไม่ดูจากความสูงหน้า เพราะแป้นพิมพ์ที่เด้งขึ้นมาทำให้หน้าเตี้ยลงได้
+        var real = screen.width > screen.height || /^landscape/.test(o || '') ? b : a;
+        // ความกว้างหน้าจาก media query ไม่เปลี่ยนตามการซูมด้วยนิ้ว
+        var lo = 768, hi = 4000;
+        while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (matchMedia('(min-width: ' + mid + 'px)').matches) lo = mid; else hi = mid; }
+        return lo / real > 1.12 ? Math.min(3, lo / real) : 1;
+      }
+      function apply() {
+        var k = ratio(), on = k > 1;
+        window.skpFit = k;
+        root.style.zoom = on ? k.toFixed(4) : '';
+        root.style.setProperty('--fit', k.toFixed(4));
+        if (on === root.classList.contains('phone-fit')) return;
+        root.classList.toggle('phone-fit', on);
+        // ใช้หน้าตาแบบมือถือทั้งของธีมและของ Tailwind (ปกติทั้งคู่ดูจากความกว้างหน้า)
+        [].forEach.call(document.getElementById('sky-style').sheet.cssRules, function (r) {
+          if (!r.media || !/767px/.test(r.fitWas || r.media.mediaText)) return;
+          r.fitWas = r.fitWas || r.media.mediaText;
+          r.media.mediaText = on ? 'screen' : r.fitWas;
+        });
+        if (window.tailwind) {
+          window.tailwind.config = on ? { theme: { screens: { sm: '9999px', md: '9999px', lg: '9999px', xl: '9999px', '2xl': '9999px' } } } : {};
+        }
+        window.dispatchEvent(new Event('skp-fit'));
+      }
+      apply();
+      window.addEventListener('resize', apply);
+      // บางเครื่องแจ้ง resize ก่อนที่ทิศทางจอจะเปลี่ยน จึงต้องคิดใหม่ตอนหมุนจอเสร็จด้วย
+      if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', apply);
+      window.addEventListener('orientationchange', function () { setTimeout(apply, 300); });
+    })();
+  </script>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -1132,7 +1190,7 @@
 
   <!-- ล้างข้อมูลทดสอบ (ผู้ดูแล) -->
   <div id="clear-modal" role="dialog" aria-modal="true" aria-labelledby="clear-title" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4 overflow-y-auto" style="max-height:92vh">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4 overflow-y-auto" style="max-height:calc(92vh / var(--fit))">
       <h3 id="clear-title" class="text-base font-bold text-slate-900">ล้างข้อมูลทดสอบ</h3>
 
       <div id="clear-last" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-2">
@@ -5528,8 +5586,8 @@
     @keyframes xmasFly {
       0%   { transform: translateX(-260px); opacity: 0; }
       2%   { opacity: .95; }
-      55%  { transform: translateX(calc(100vw + 40px)); opacity: .95; }
-      56%, 100% { transform: translateX(calc(100vw + 40px)); opacity: 0; }
+      55%  { transform: translateX(calc(100vw / var(--fit) + 40px)); opacity: .95; }
+      56%, 100% { transform: translateX(calc(100vw / var(--fit) + 40px)); opacity: 0; }
     }
     @keyframes xmasBob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(6px) rotate(1deg); } }
     .xmas-gift { position: absolute; left: 196px; top: 46px; width: 11px; height: 11px; border-radius: 2px; opacity: 0;
@@ -5654,8 +5712,9 @@
                  vy: 18 + Math.random() * 32, sway: Math.random() * 6.28, sw: .4 + Math.random() * .8, a: .5 + Math.random() * .45 };
       }
       function resize() {
-        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        W = window.innerWidth; H = window.innerHeight;
+        var z = window.skpFit || 1;   // มือถือที่ถูกเปิดแบบเดสก์ท็อป: หน้าถูกขยาย z เท่า
+        dpr = Math.min((window.devicePixelRatio || 1) * z, 1.5);
+        W = window.innerWidth / z; H = window.innerHeight / z;
         canvas.width = W * dpr; canvas.height = H * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         var want = Math.round(Math.min(70, Math.max(25, W / 18)));   // มือถือ ~25 เกล็ด จอใหญ่ไม่เกิน 70
@@ -5948,11 +6007,11 @@
     /* ป้ายแขวนกลางจอ */
     #ann-board { position: fixed; inset: 0; z-index: 9100; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 16px;
       background: rgba(2,20,16,.72); font-family: inherit; animation: annFade .25s ease both; }
-    #ann-board .hang { position: relative; width: min(400px, 100%); transform-origin: 50% -60vh; animation: annDrop .9s cubic-bezier(.3,1.35,.5,1) both, annSwing 2.6s ease-in-out .8s 1 both; }
-    #ann-board .rope { position: absolute; bottom: calc(100% - 6px); width: 5px; height: 100vh; border-radius: 3px;
+    #ann-board .hang { position: relative; width: min(400px, 100%); transform-origin: 50% calc(-60vh / var(--fit)); animation: annDrop .9s cubic-bezier(.3,1.35,.5,1) both, annSwing 2.6s ease-in-out .8s 1 both; }
+    #ann-board .rope { position: absolute; bottom: calc(100% - 6px); width: 5px; height: calc(100vh / var(--fit)); border-radius: 3px;
       background: repeating-linear-gradient(160deg, #d6a657 0 5px, #a8752c 5px 10px); }
     #ann-board .rope.l { left: 17%; } #ann-board .rope.r { right: 17%; }
-    #ann-board .frame { position: relative; display: flex; flex-direction: column; max-height: calc(100vh - 56px); max-height: calc(100dvh - 56px); padding: 18px; border-radius: 26px; background: linear-gradient(150deg, var(--a1), var(--a2)); box-shadow: 0 30px 70px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.25); }
+    #ann-board .frame { position: relative; display: flex; flex-direction: column; max-height: calc(100vh / var(--fit) - 56px); max-height: calc(100dvh / var(--fit) - 56px); padding: 18px; border-radius: 26px; background: linear-gradient(150deg, var(--a1), var(--a2)); box-shadow: 0 30px 70px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.25); }
     #ann-board.ann-urgent .frame { animation: annGlow 1.1s ease-in-out infinite alternate; }
     @keyframes annGlow { from { box-shadow: 0 30px 70px rgba(0,0,0,.5), 0 0 0 0 rgba(248,113,113,0); } to { box-shadow: 0 30px 70px rgba(0,0,0,.5), 0 0 34px 8px rgba(248,113,113,.75); } }
     /* หลอดไฟรอบป้าย ติดสลับกัน */
@@ -5973,11 +6032,11 @@
     /* จอเตี้ยมาก เช่น มือถือแนวนอน: ซ่อนไอคอนใหญ่ แล้วเลื่อนอ่านทั้งป้าย */
     @media (max-height: 460px) { #ann-board .badge { display: none; } #ann-board .paper { padding-top: 14px; overflow-y: auto; } #ann-board p { flex: none; overflow: visible; } }
     @keyframes annFade { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes annDrop { from { translate: 0 -110vh; } to { translate: 0 0; } }
+    @keyframes annDrop { from { translate: 0 calc(-110vh / var(--fit)); } to { translate: 0 0; } }
     @keyframes annSwing { 0% { rotate: 0deg; } 18% { rotate: 2.6deg; } 40% { rotate: -1.9deg; } 62% { rotate: 1.1deg; } 82% { rotate: -.5deg; } 100% { rotate: 0deg; } }
     /* กระดาษสี (ข่าวดี) */
     #ann-board .cf { position: absolute; top: -20px; width: 9px; height: 15px; border-radius: 2px; pointer-events: none; animation: annConfetti linear both; }
-    @keyframes annConfetti { 0% { transform: translate3d(0,0,0) rotate(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate3d(var(--dx),108vh,0) rotate(var(--r)); opacity: 0; } }
+    @keyframes annConfetti { 0% { transform: translate3d(0,0,0) rotate(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate3d(var(--dx),calc(108vh / var(--fit)),0) rotate(var(--r)); opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { #ann-board .cf { display: none; } #ann-board .bulb { animation: none !important; } }
     @media print { #ann-board, #ann-bar { display: none !important; } }
   </style>
@@ -6216,7 +6275,7 @@
         '#app-tour .t-hand{position:fixed;font-size:34px;line-height:1;pointer-events:none;display:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}' +
         '#app-tour .t-hand.up{animation:tUp 1s ease-in-out infinite}#app-tour .t-hand.down{animation:tDown 1s ease-in-out infinite}' +
         '@keyframes tUp{50%{transform:translateY(-8px)}}@keyframes tDown{50%{transform:translateY(8px)}}' +
-        '#app-tour .t-card{position:fixed;background:#fff;color:#0f172a;border-radius:18px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);max-width:calc(100vw - 24px)}' +
+        '#app-tour .t-card{position:fixed;background:#fff;color:#0f172a;border-radius:18px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);max-width:calc(100vw / var(--fit) - 24px)}' +
         '#app-tour .t-step{font-size:12px;font-weight:700;color:#047857}' +
         '#app-tour .t-title{font-size:17px;font-weight:800;margin:2px 0 6px}' +
         '#app-tour .t-text{font-size:15px;line-height:1.6;color:#334155;margin:0}' +
@@ -6272,7 +6331,8 @@
         if (!root) return;
         var step = list[idx], el = targetOf(step);
         var card = root.querySelector('.t-card'), spot = root.querySelector('.t-spot'), hand = root.querySelector('.t-hand');
-        var vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
+        var z = window.skpFit || 1;   // มือถือที่ถูกเปิดแบบเดสก์ท็อป: หน้าถูกขยาย z เท่า
+        var vw = z > 1 ? window.innerWidth / z : document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight / z;
         var cw = Math.min(360, vw - 24);
         card.style.width = cw + 'px';
         var ch = card.offsetHeight;
@@ -6283,7 +6343,8 @@
           card.style.top = Math.max(12, Math.round((vh - ch) / 2)) + 'px';
           return;
         }
-        var r = el.getBoundingClientRect(), pad = 6;
+        var b = el.getBoundingClientRect(), pad = 6;
+        var r = { left: b.left / z, top: b.top / z, width: b.width / z, height: b.height / z, bottom: b.bottom / z };
         spot.style.left = (r.left - pad) + 'px';
         spot.style.top = (r.top - pad) + 'px';
         spot.style.width = (r.width + pad * 2) + 'px';
@@ -6298,7 +6359,7 @@
           var need = ch + gap + 8 - (vh - r.bottom);
           if (!step._scrolled && r.top - need >= 8) {
             step._scrolled = true;
-            window.scrollBy(0, need);
+            window.scrollBy(0, need * z);
             return place();
           }
           top = Math.max(12, vh - ch - 12); dir = '';
@@ -6437,12 +6498,14 @@
       bar.setAttribute('aria-label', 'เมนูหลัก');
       var small = window.matchMedia('(max-width: 767px)');
       function placeTabs() {
-        tabs.forEach(function (b) { if (small.matches) bar.appendChild(b); else nav.insertBefore(b, rest); });
-        if (small.matches) document.body.appendChild(bar); else bar.remove();
-        nav.setAttribute('aria-label', small.matches ? 'เมนูผู้ดูแล' : 'เมนูหลัก');
+        var phone = small.matches || root.classList.contains('phone-fit');
+        tabs.forEach(function (b) { if (phone) bar.appendChild(b); else nav.insertBefore(b, rest); });
+        if (phone) document.body.appendChild(bar); else bar.remove();
+        nav.setAttribute('aria-label', phone ? 'เมนูผู้ดูแล' : 'เมนูหลัก');
       }
       placeTabs();
       if (small.addEventListener) small.addEventListener('change', placeTabs); else small.addListener(placeTabs);
+      window.addEventListener('skp-fit', placeTabs);
 
       // หยุดฉากหลังตั้งแต่เริ่มเปิดกล้องจนปิด (รวมตอนถ่ายหน้า) และเมื่อส่วนหัวพ้นจอ
       var offscreen = false;
