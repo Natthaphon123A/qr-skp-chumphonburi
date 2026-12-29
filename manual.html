@@ -1229,7 +1229,7 @@ input[type="range"].slider:focus-visible {
         <div>
           <span class="text-xs font-bold text-amber-600 tracking-wider">สำหรับผู้ดูแลระบบ</span>
           <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">งานที่ผู้ดูแลต้องรู้</h2>
-          <p class="text-sm text-slate-600 mt-1">เข้าโหมดผู้ดูแลได้ที่ปุ่มสีเหลือง <strong>“เข้าสู่ระบบผู้ดูแล”</strong> มุมขวาบนของแอป แล้วใส่รหัส PIN (รหัสเดียวกันทุกเครื่อง เพราะเช็กที่เซิร์ฟเวอร์)</p>
+          <p class="text-sm text-slate-600 mt-1">เข้าโหมดผู้ดูแลได้ที่ปุ่ม <strong>“เข้าสู่ระบบผู้ดูแล”</strong> ในส่วนหัวของแอป (มือถืออยู่ใต้นาฬิกา จอคอมอยู่ด้านขวา) แล้วใส่รหัส PIN (รหัสเดียวกันทุกเครื่อง เพราะเช็กที่เซิร์ฟเวอร์)</p>
           <p class="text-sm text-slate-700 mt-2 p-3 rounded-2xl bg-emerald-50 border border-emerald-200"><strong>ผู้ดูแลที่ต้องสแกนด้วย ใช้ได้ทั้งคอมและมือถือ:</strong> เปิดลิงก์แอปบนคอมพิวเตอร์ จะขึ้นปุ่ม <strong>“เข้าสู่ระบบผู้ดูแล (ใช้รหัส PIN)”</strong> อย่างเดียว ใช้ดูประวัติ รายงาน และจัดการพนักงานบนจอใหญ่ได้สบาย ส่วนการสแกนเข้า-ออกงานให้ใช้มือถือของตัวเองตามปกติ บัญชีพนักงานบนมือถือจะไม่ถูกย้ายหรือออกจากระบบ เปิดสองเครื่องพร้อมกันได้</p>
         </div>
 
@@ -1360,6 +1360,7 @@ input[type="range"].slider:focus-visible {
               <li>ภาพหมู่จาง ๆ ในส่วนหัว: อัปโหลดรูปใหม่ทับ <span class="font-num">images/header-team.jpg</span> บน GitHub ใช้ชื่อไฟล์เดิม</li>
               <li>หิมะและเพลงเปิดเอง 1 ธ.ค. ถึง 7 ม.ค. ทุกปี ไม่ต้องทำอะไร</li>
               <li>ปิดเพลงถาวร: แก้ <span class="font-num">MUSIC_ENABLED = true</span> เป็น <span class="font-num">false</span> ปิดทั้งธีม: แก้ <span class="font-num">XMAS_ENABLED = true</span> เป็น <span class="font-num">false</span> ต้องแก้ทั้งใน index.html และ manual.html</li>
+              <li>ฉากท้องฟ้า คลื่นทุ่งนา และเมนูล่างจอ: สีเย็นเปลี่ยนเองตั้งแต่ 16:00 น. ถ้าอยากกลับไปหน้าตาเดิม แก้ <span class="font-num">SKY_THEME = true</span> เป็น <span class="font-num">false</span> ใน index.html ที่เดียว</li>
             </ul>
           </div>
 
@@ -1463,7 +1464,7 @@ input[type="range"].slider:focus-visible {
         attendance: [
           {
             title: 'เปิดแอป แล้วดูแถบสีเขียว',
-            desc: 'เปิดลิงก์ใน <strong>Safari</strong> หรือ <strong>Chrome</strong> ตอนอยู่ที่สหกรณ์ (ไม่เกิน 120 เมตร) ครั้งแรกเครื่องจะถามขอใช้ตำแหน่ง ให้กด <strong>อนุญาต</strong>'
+            desc: 'แถบสีเขียวบนมือถืออยู่ใต้ช่องสแกน เลื่อนลงไปดูได้ เปิดลิงก์ใน <strong>Safari</strong> หรือ <strong>Chrome</strong> ตอนอยู่ที่สหกรณ์ (ไม่เกิน 120 เมตร) ครั้งแรกเครื่องจะถามขอใช้ตำแหน่ง ให้กด <strong>อนุญาต</strong>'
           },
           {
             title: 'กด “เปิดกล้องสแกน QR” แล้วส่องบัตร',
@@ -1481,7 +1482,7 @@ input[type="range"].slider:focus-visible {
         outing: [
           {
             title: 'ไปที่แท็บ “ออกนอกสำนักงาน” แล้วบอกว่าไปไหน',
-            desc: 'เลือกว่าเป็น <em>งานสหกรณ์</em> หรือ <em>ธุระส่วนตัว</em> แล้วพิมพ์สั้นๆ ว่าไปทำอะไร เช่น “ไปธนาคาร”'
+            desc: 'บนมือถือ เมนูอยู่ล่างจอ เลือกว่าเป็น <em>งานสหกรณ์</em> หรือ <em>ธุระส่วนตัว</em> แล้วพิมพ์สั้นๆ ว่าไปทำอะไร เช่น “ไปธนาคาร”'
           },
           {
             title: 'สแกนบัตรก่อนออก',
