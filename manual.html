@@ -5,11 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>คู่มือลงเวลาทำงาน — สหกรณ์การเกษตรปฏิรูปที่ดินชุมพลบุรี จำกัด</title>
   <meta name="theme-color" content="#064e3b" />
-  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="ลงเวลา สหกรณ์" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -712,7 +709,7 @@ input[type="range"].slider:focus-visible {
           <a href="#sec-howto" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">① วิธีสแกน</a>
           <a href="#sec-check" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">② เช็กก่อนสแกน</a>
           <a href="#sec-inapp" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">③ เปิดจาก LINE / Facebook</a>
-          <a href="#sec-install" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">📲 ติดตั้งเป็นแอป</a>
+          <a href="#sec-web" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">🌐 เลิกใช้ไอคอนแอป</a>
           <a href="#sec-fix" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">④ กล้อง / GPS ไม่ทำงาน</a>
           <a href="#sec-outing" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">⑤ ออกนอกสำนักงาน</a>
           <a href="#sec-kpi" class="jump-chip px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-emerald-700 hover:text-white">⑥ เวลาทำงาน & KPI</a>
@@ -738,9 +735,9 @@ input[type="range"].slider:focus-visible {
         </ol>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
           <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900"><strong>เปลี่ยนมือถือ หรือเปลี่ยนเบราว์เซอร์:</strong> เข้าสู่ระบบบนเครื่องใหม่ด้วยรหัสพนักงาน + รหัสผ่านเดิมได้เอง <strong>1 ครั้งต่อ 7 วัน</strong> <strong>ลืมรหัสผ่าน</strong> หรือต้องย้ายเร็วกว่านั้น: แจ้งผู้ดูแลให้กด “รีเซ็ตเครื่อง/รหัสผ่าน” รับรหัส 6 หลักจากผู้ดูแล แล้วเข้าสู่ระบบบนมือถือของตัวเองและตั้งรหัสผ่านใหม่</div>
-          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900"><strong>iPhone ขึ้นว่า “เพิ่งย้ายไปเมื่อไม่นานนี้”:</strong> มักเกิดจากเปิดลิงก์สลับกันหลายที่ เช่น แอป Google, LINE, Safari และไอคอนแอป แต่ละที่ระบบนับเป็นเครื่องใหม่ (ย้ายเองได้ 1 ครั้งต่อ 7 วัน) ให้เลือกเปิดที่เดียว (Safari หรือไอคอนแอปบนหน้าจอโฮม) ห้ามเปิดจากแอป Google หรือ LINE และห้ามใช้แท็บส่วนตัว ถ้ายังเข้าไม่ได้ ให้แจ้งผู้ดูแลรีเซ็ตเครื่อง</div>
+          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900"><strong>iPhone ขึ้นว่า “เพิ่งย้ายไปเมื่อไม่นานนี้”:</strong> มักเกิดจากเปิดลิงก์สลับกันหลายที่ เช่น แอป Google, LINE, Safari และไอคอนแอปเดิม แต่ละที่ระบบนับเป็นเครื่องใหม่ (ย้ายเองได้ 1 ครั้งต่อ 7 วัน) ให้เปิดใน Safari ที่เดียว ห้ามเปิดจากแอป Google หรือ LINE และห้ามใช้แท็บส่วนตัว ถ้ายังเข้าไม่ได้ ให้แจ้งผู้ดูแลรีเซ็ตเครื่อง</div>
           <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900"><strong>อย่าล้างประวัติเบราว์เซอร์ / อย่าใช้โหมดไม่ระบุตัวตน:</strong> มือถือจะกลายเป็น “เครื่องใหม่” และต้องให้ผู้ดูแลรีเซ็ต</div>
-          <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 sm:col-span-2"><strong>กล่อง PDPA และหน้าเข้าสู่ระบบขึ้นอีกครั้ง:</strong> เกิดได้เมื่อเปิดจากที่ใหม่ (เช่น เปิดจากไอคอนแอปครั้งแรก หรือเปิดคนละเบราว์เซอร์) เปลี่ยนมือถือ ล้างประวัติ หรือสหกรณ์แก้ข้อความยินยอม ไม่ใช่ระบบเสีย ให้ติ๊กยอมรับใหม่ 1 ครั้ง แล้วกรอกรหัสพนักงาน + รหัสผ่านเดิม ต่อไปให้เปิดจากที่นี้ที่เดียว ระบบเก็บหลักฐานไว้ในชีตของสหกรณ์</div>
+          <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 sm:col-span-2"><strong>กล่อง PDPA และหน้าเข้าสู่ระบบขึ้นอีกครั้ง:</strong> เกิดได้เมื่อเปิดจากที่ใหม่ (เช่น ย้ายจากไอคอนแอปเดิมมาใช้ Safari หรือเปิดคนละเบราว์เซอร์) เปลี่ยนมือถือ ล้างประวัติ หรือสหกรณ์แก้ข้อความยินยอม ไม่ใช่ระบบเสีย ให้ติ๊กยอมรับใหม่ 1 ครั้ง แล้วกรอกรหัสพนักงาน + รหัสผ่านเดิม ต่อไปให้เปิดจากที่นี้ที่เดียว ระบบเก็บหลักฐานไว้ในชีตของสหกรณ์</div>
           <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-sky-900 sm:col-span-2"><strong>เปิดบนมือถือ แต่ขึ้นหน้า “เปิดบนคอมพิวเตอร์” (มีแต่ปุ่มผู้ดูแล):</strong> มักเพราะเบราว์เซอร์เปิด “เว็บไซต์เวอร์ชันเดสก์ท็อป” ไว้ กดปุ่ม <strong>นี่คือมือถือ ใช้หน้าสแกนลงเวลา</strong> ในหน้านั้นได้เลย มือถือเครื่องนี้จะจำไว้ หรือปิดเมนู “เวอร์ชันเดสก์ท็อป” ในเบราว์เซอร์แล้วโหลดหน้าใหม่</div>
         </div>
       </div>
@@ -902,51 +899,39 @@ input[type="range"].slider:focus-visible {
           </div>
         </div>
         <div class="reveal rounded-2xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900">
-          💡 <strong>ทางที่ง่ายที่สุด:</strong> เปิดแอปใน Safari/Chrome ครั้งเดียว แล้วกด “เพิ่มไปยังหน้าจอโฮม” (ดูวิธีในหัวข้อ <a href="#sec-install" class="underline">📲 ติดตั้งเป็นแอป</a>) วันต่อไปแตะไอคอนบนหน้าจอได้เลย ไม่ต้องหาลิงก์ในแชตอีก
+          💡 <strong>วันต่อไป:</strong> เปิดลิงก์ในเบราว์เซอร์เดิมทุกครั้ง (Android ใช้ Chrome / iPhone ใช้ Safari) บันทึกหน้าเป็นบุ๊กมาร์กไว้ในเบราว์เซอร์ได้ จะได้ไม่ต้องหาลิงก์ในแชตอีก
         </div>
       </div>
 
-      <!-- ติดตั้งเป็นแอปบนมือถือ (PWA) -->
-      <div id="sec-install" class="reveal scroll-mt-6 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
-        <div class="flex items-center gap-4">
-          <img src="icons/icon-192.png" alt="" class="w-14 h-14 rounded-2xl shadow" />
-          <div>
-            <span class="text-xs font-bold text-emerald-700 tracking-wider">📲 ไม่ต้องหาลิงก์ทุกวัน</span>
-            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">ติดตั้งเป็นแอปไว้บนหน้าจอมือถือ</h2>
-            <p class="text-sm text-slate-600 mt-1">ทำครั้งเดียว ได้ไอคอน “ลงเวลา สหกรณ์” เปิดเต็มจอเหมือนแอปทั่วไป ฟรี ไม่ต้องโหลดจาก Play Store หรือ App Store</p>
-          </div>
+      <!-- เลิกใช้ไอคอนแอป ใช้เว็บในเบราว์เซอร์แทน -->
+      <div id="sec-web" class="reveal scroll-mt-6 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
+        <div>
+          <span class="text-xs font-bold text-emerald-700 tracking-wider">🌐 สำหรับคนที่เคยติดตั้งไอคอนแอป</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">เลิกใช้ไอคอนแอป ลงเวลาบนเว็บอย่างเดียว</h2>
+          <p class="text-sm text-slate-600 mt-1">iPhone บางเครื่องเปิดกล้องจากไอคอนแล้วจอดำ แต่สแกนบนเว็บได้ปกติ จึงเลิกใช้แบบติดตั้งทั้ง iPhone และ Android ข้อมูลลงเวลาเดิมอยู่ครบ ถ้าเปิดจากไอคอนเดิม จะมีกล่องบอกให้ไปใช้เว็บ</p>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
-            <div class="font-bold text-slate-900 mb-2">Android (ใช้ Chrome)</div>
-            <ol class="list-decimal pl-5 space-y-1.5 text-sm text-slate-700">
-              <li>เปิดหน้าลงเวลาด้วย <strong>Chrome</strong></li>
-              <li>ถ้ามีแถบ “ติดตั้งแอปลงเวลาไว้บนหน้าจอ” ขึ้นด้านล่าง แตะ <strong>ติดตั้งแอป</strong> ได้เลย</li>
-              <li>ถ้าไม่มีแถบ แตะ <strong>⋮</strong> มุมขวาบน แล้วเลือก <strong>ติดตั้งแอป</strong> (บางรุ่นเขียนว่า “เพิ่มลงในหน้าจอหลัก”)</li>
-              <li>แตะ <strong>ติดตั้ง</strong> รอสักครู่ ไอคอนจะขึ้นบนหน้าจอ</li>
-            </ol>
-            <p class="text-xs text-slate-500 mt-3">Android ไม่ต้องเข้าสู่ระบบใหม่ เพราะแอปใช้ข้อมูลเดียวกับ Chrome</p>
-          </div>
           <div class="rounded-2xl border border-sky-200 bg-sky-50/60 p-5">
             <div class="font-bold text-slate-900 mb-2">iPhone (ใช้ Safari)</div>
             <ol class="list-decimal pl-5 space-y-1.5 text-sm text-slate-700">
-              <li>เปิดหน้าลงเวลาด้วย <strong>Safari</strong></li>
-              <li>แตะ <strong>•••</strong> แล้วแตะ <strong>แชร์</strong> (หรือแตะปุ่มแชร์ สี่เหลี่ยมมีลูกศรชี้ขึ้น ถ้ามีที่แถบล่าง)</li>
-              <li>เลื่อนลงแล้วแตะ <strong>เพิ่มไปยังหน้าจอโฮม</strong></li>
-              <li>ถ้ามีสวิตช์ <strong>เปิดเป็นแอปหน้าเว็บ</strong> ให้เปิดไว้</li>
-              <li>แตะ <strong>เพิ่ม</strong></li>
+              <li>เปิดหน้าลงเวลาใน <strong>Safari</strong> (ไม่ใช้แท็บส่วนตัว)</li>
+              <li>เข้าสู่ระบบด้วยรหัสพนักงานและรหัสผ่านเดิม แล้วอนุญาตกล้องกับตำแหน่ง</li>
+              <li><strong>เข้าได้แล้วค่อยลบไอคอนเดิม:</strong> แตะไอคอนค้างไว้ แล้วเลือกเมนูลบหรือเอาออก</li>
             </ol>
-            <div class="text-xs text-slate-700 bg-white border border-sky-200 rounded-lg px-2.5 py-2 mt-3 space-y-1">
-              <p><strong>ไม่เห็น “เพิ่มไปยังหน้าจอโฮม”?</strong></p>
-              <p>• ใน Safari: เลื่อนรายการลงล่างสุด แตะ <strong>แก้ไขการทำงาน</strong> แล้วแตะ <strong>+ เพิ่มไปยังหน้าจอโฮม</strong></p>
-              <p>• เปิดอยู่ในแอป LINE / แอป Google / Facebook: แอปเหล่านี้ไม่มีปุ่มนี้ ต้องเปิดลิงก์ใน Safari ก่อน</p>
-              <p>• ใช้ Chrome บน iPhone: แตะปุ่มแชร์ทางขวาของช่องที่อยู่เว็บ แล้วแตะ <strong>เพิ่มไปยังหน้าจอหลัก</strong> (iOS 16.4 ขึ้นไป ถ้าไม่มีให้ใช้ Safari)</p>
-              <p>• ในหน้าลงเวลามีปุ่ม <strong>📲 วิธีติดตั้งแอปไว้บนหน้าจอ</strong> ท้ายหน้า กดดูขั้นตอนตามเบราว์เซอร์ที่ใช้อยู่ได้ทุกเมื่อ</p>
-            </div>
-            <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-3">iPhone: เปิดจากไอคอนครั้งแรก ต้องเข้าสู่ระบบด้วยรหัสพนักงานและรหัสผ่านอีก 1 ครั้ง และต้องอนุญาตกล้องกับตำแหน่งใหม่ หลังจากนั้นให้ใช้แต่ไอคอน ไม่ต้องสลับกลับไปเปิดใน Safari ถ้าเข้าไม่ได้ ให้แจ้งผู้ดูแลรีเซ็ตเครื่อง</p>
+            <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-3">ถ้า Safari ขึ้นว่า “เพิ่งย้ายไปเมื่อไม่นานนี้” อย่าเพิ่งลบไอคอน ให้เปิดไอคอนเดิม กด <strong>ใช้ไอคอนนี้ไปก่อน</strong> เพื่อลงเวลา แล้วแจ้งผู้ดูแลให้กดรีเซ็ตเครื่อง</p>
+          </div>
+          <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
+            <div class="font-bold text-slate-900 mb-2">Android (ใช้ Chrome)</div>
+            <ol class="list-decimal pl-5 space-y-1.5 text-sm text-slate-700">
+              <li>เปิดหน้าลงเวลาใน <strong>Chrome</strong> ถ้าเคยติดตั้งจากเบราว์เซอร์อื่น ให้ใช้เบราว์เซอร์นั้น</li>
+              <li>ถ้าระบบถาม ให้เข้าสู่ระบบด้วยรหัสพนักงานและรหัสผ่านเดิม</li>
+              <li><strong>เข้าได้แล้วค่อยลบไอคอนเดิม:</strong> การตั้งค่า › แอป › ดูแอปทั้งหมด › ลงเวลา สหกรณ์ › <strong>ถอนการติดตั้ง</strong></li>
+            </ol>
+            <p class="text-xs text-slate-500 mt-3">ไอคอนที่ติดตั้งจาก Chrome ใช้ข้อมูลเดียวกับ Chrome ปกติจึงไม่ต้องเข้าสู่ระบบใหม่</p>
           </div>
         </div>
-        <p class="text-sm text-slate-600">เวลามีการอัปเดตระบบ แอปจะโหลดเวอร์ชันใหม่เองเมื่อเปิดครั้งถัดไป ถ้าเปิดค้างไว้นานจะมีปุ่ม <strong>“มีเวอร์ชันใหม่ แตะเพื่อโหลด”</strong> ขึ้นด้านบน ถ้าไม่มีอินเทอร์เน็ต แอปจะขึ้นหน้าแจ้งให้เปิดเน็ตแล้วลองใหม่</p>
+        <p class="text-sm text-slate-600">iPhone ที่ไม่ได้เปิดหน้านี้นานเกิน 7 วัน Safari อาจล้างข้อมูลเว็บเอง ถ้าขึ้นให้เข้าสู่ระบบอีก ให้ใช้รหัสพนักงานและรหัสผ่านเดิม</p>
+        <p class="text-sm text-slate-600">เวลามีการอัปเดตระบบ หน้าเว็บจะโหลดเวอร์ชันใหม่เองเมื่อเปิดครั้งถัดไป ถ้าเปิดค้างไว้นานจะมีปุ่ม <strong>“มีเวอร์ชันใหม่ แตะเพื่อโหลด”</strong> ขึ้นด้านบน ถ้าไม่มีอินเทอร์เน็ต จะขึ้นหน้าแจ้งให้เปิดเน็ตแล้วลองใหม่</p>
       </div>
 
       <!-- ④ แก้ปัญหากล้อง / GPS -->
@@ -1135,7 +1120,7 @@ input[type="range"].slider:focus-visible {
             </div>
           </div>
 
-          <div class="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">📲 อยากมีไอคอนแอปบนหน้าจอมือถือ ดูขั้นตอนของ Android และ iPhone ในหัวข้อ <a href="#sec-install" class="underline font-bold text-slate-900">📲 ติดตั้งเป็นแอป</a></div>
+          <div class="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">🌐 เคยติดตั้งไอคอนแอปไว้ ดูวิธีย้ายมาใช้เว็บในหัวข้อ <a href="#sec-web" class="underline font-bold text-slate-900">🌐 เลิกใช้ไอคอนแอป</a></div>
         </div>
       </div>
 
@@ -1838,11 +1823,11 @@ const FAQ_ITEMS = [
   },
   {
     q: "เปลี่ยนเบราว์เซอร์ หรือเปลี่ยนมือถือใหม่ แล้วสแกนไม่ผ่าน",
-    a: "ถ้าเผลอเปิดคนละเบราว์เซอร์ ให้กลับไปใช้ตัวเดิม (แนะนำให้ทำไอคอนไว้ที่หน้าจอโฮม) ถ้าเปลี่ยนมือถือใหม่ ให้เข้าสู่ระบบบนเครื่องใหม่ด้วยรหัสพนักงาน + รหัสผ่านเดิม (ย้ายเองได้ 1 ครั้งต่อ 7 วัน) แล้วใช้บัตรใบเดิมสแกนได้เลย ถ้าลืมรหัสผ่านหรือย้ายไม่ได้ ให้แจ้งผู้ดูแลกด <strong>รีเซ็ตเครื่อง/รหัสผ่าน</strong>",
+    a: "ถ้าเผลอเปิดคนละเบราว์เซอร์ ให้กลับไปใช้ตัวเดิม ถ้าเปลี่ยนมือถือใหม่ ให้เข้าสู่ระบบบนเครื่องใหม่ด้วยรหัสพนักงาน + รหัสผ่านเดิม (ย้ายเองได้ 1 ครั้งต่อ 7 วัน) แล้วใช้บัตรใบเดิมสแกนได้เลย ถ้าลืมรหัสผ่านหรือย้ายไม่ได้ ให้แจ้งผู้ดูแลกด <strong>รีเซ็ตเครื่อง/รหัสผ่าน</strong>",
   },
   {
     q: "เคยใช้แอปแล้ว ทำไมต้องกดยอมรับ PDPA และกรอกรหัสอีก?",
-    a: "แปลว่าครั้งนี้เปิดจาก <strong>ที่ใหม่</strong> เช่น เปิดจากไอคอนแอปบนหน้าจอครั้งแรก หรือเปิดคนละเบราว์เซอร์ มือถือแยกความจำของแต่ละที่ไว้ ไม่ใช่ระบบเสีย ให้ติ๊กยอมรับ แล้วกรอกรหัสพนักงาน + รหัสผ่านเดิมได้เลย ต่อไปให้เปิดจากที่นี้ที่เดียวทุกครั้ง แอปจะหาตำแหน่ง GPS ใหม่ให้เองหลังเข้าสู่ระบบ",
+    a: "แปลว่าครั้งนี้เปิดจาก <strong>ที่ใหม่</strong> เช่น ย้ายจากไอคอนแอปเดิมมาใช้ Safari หรือเปิดคนละเบราว์เซอร์ มือถือแยกความจำของแต่ละที่ไว้ ไม่ใช่ระบบเสีย ให้ติ๊กยอมรับ แล้วกรอกรหัสพนักงาน + รหัสผ่านเดิมได้เลย ต่อไปให้เปิดจากที่นี้ที่เดียวทุกครั้ง แอปจะหาตำแหน่ง GPS ใหม่ให้เองหลังเข้าสู่ระบบ",
   },
   {
     q: "เปิดแอปบนมือถือ แต่ขึ้นหน้า “เปิดบนคอมพิวเตอร์” มีแต่ปุ่มผู้ดูแล",
