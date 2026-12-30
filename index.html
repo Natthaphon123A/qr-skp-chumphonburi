@@ -1393,7 +1393,7 @@
   <!-- Admin Mode Login Modal -->
   <!-- ==================== EMPLOYEE LOGIN (v3) ==================== -->
   <div id="login-modal" class="hidden fixed inset-0 z-40 bg-emerald-950/80 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4" style="max-height:100%;overflow-y:auto">
       <!-- เปิดบนคอมพิวเตอร์: ใช้เป็นหน้าผู้ดูแลอย่างเดียว (การสแกนลงเวลาต้องใช้มือถือที่ผูกไว้) -->
       <div id="login-desktop-box" class="hidden space-y-3">
         <h3 class="text-lg font-bold text-slate-900">เปิดบนคอมพิวเตอร์</h3>
@@ -1405,25 +1405,26 @@
       </div>
       <div id="login-staff-part" class="space-y-4">
       <div>
-        <h3 class="text-lg font-bold text-slate-900">เข้าสู่ระบบพนักงาน</h3>
+        <h3 id="login-title" class="text-lg font-bold text-slate-900">เข้าสู่ระบบพนักงาน</h3>
         <p class="text-xs text-slate-600 mt-1">ต้องเข้าสู่ระบบก่อนสแกนลงเวลา บัญชีจะผูกกับมือถือเครื่องนี้เครื่องเดียว</p>
-        <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-2"><b>แนะนำ:</b> Android ใช้ <b>Chrome</b> / iPhone ใช้ <b>Safari</b> และอย่าใช้แท็บส่วนตัว (Private)</p>
+        <p id="login-browser-tip" class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-2"><b>แนะนำ:</b> Android ใช้ <b>Chrome</b> / iPhone ใช้ <b>Safari</b> และอย่าใช้แท็บส่วนตัว (Private)</p>
       </div>
       <div>
         <label for="login-emp-id" class="block text-xs font-semibold text-slate-700 mb-1">รหัสพนักงาน</label>
         <input type="text" id="login-emp-id" autocomplete="username" autocapitalize="characters" placeholder="เช่น SKP-001" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-num focus:outline-none focus:ring-2 focus:ring-emerald-500" />
       </div>
       <div>
-        <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน</label>
+        <label for="login-password" id="login-password-label" class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน</label>
         <input type="password" id="login-password" autocomplete="current-password" placeholder="รหัสผ่าน" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        <p class="text-[11px] text-slate-500 mt-1">เข้าใช้ครั้งแรก: ตั้งรหัสผ่านใหม่ของท่านเองในช่องนี้ อย่างน้อย 6 ตัว แล้วจดจำไว้</p>
+        <label class="flex items-center gap-2 text-xs text-slate-700 mt-2"><input type="checkbox" id="login-show-password" class="w-4 h-4" /> แสดงรหัสผ่าน</label>
+        <p id="login-password-hint" class="text-[11px] text-slate-500 mt-1">ใส่รหัสผ่านเดิมที่เคยตั้งไว้ ไม่ต้องตั้งใหม่</p>
       </div>
       <div id="login-code-box" class="hidden">
         <label for="login-first-code" class="block text-xs font-semibold text-slate-700 mb-1">รหัสเข้าใช้ครั้งแรก</label>
         <input type="text" id="login-first-code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="ตัวเลข 6 หลักจากผู้ดูแล" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-num focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         <p class="text-[11px] text-slate-500 mt-1">ใช้ครั้งเดียวตอนเข้าใช้ครั้งแรก หรือหลังผู้ดูแลกดรีเซ็ต</p>
       </div>
-      <div id="login-model-box">
+      <div id="login-model-box" class="hidden">
         <label for="login-model" class="block text-xs font-semibold text-slate-700 mb-1">รุ่นมือถือ <span class="font-normal text-slate-500">(ไม่บังคับ ระบบเดาให้แล้ว)</span></label>
         <input type="text" id="login-model" maxlength="60" autocomplete="off" placeholder="เช่น iPhone 14 Pro Max หรือ Samsung A54" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         <p id="login-model-hint" class="text-[11px] text-slate-500 mt-1"></p>
@@ -1433,6 +1434,7 @@
       <p id="login-device-info" class="text-[11px] text-slate-500"></p>
       <p id="login-new-place-hint" class="hidden text-xs text-sky-900 bg-sky-50 border border-sky-200 rounded-lg p-2"></p>
       <button type="button" id="login-submit" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white text-sm font-bold">เข้าสู่ระบบ</button>
+      <button type="button" id="login-first-toggle" class="w-full py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">เข้าใช้ครั้งแรก (มีรหัส 6 หลักจากผู้ดูแล)</button>
       <div class="flex items-center justify-between text-[11px] text-slate-500">
         <span>ลืมรหัสผ่าน / เปลี่ยนมือถือ: แจ้งผู้ดูแลให้กดรีเซ็ต</span>
         <button type="button" id="login-open-admin" class="font-semibold text-slate-700 hover:underline">ผู้ดูแลระบบ</button>
@@ -2021,6 +2023,26 @@
         }, 50);
       }
 
+      // ปกติ = ใส่รหัสผ่านเดิม   ครั้งแรกหรือหลังผู้ดูแลรีเซ็ต = ตั้งรหัสผ่านใหม่พร้อมรหัส 6 หลัก
+      let loginFirstMode = false;
+      function setLoginFirstMode(on) {
+        loginFirstMode = on;
+        const text = (id, v) => { document.getElementById(id).textContent = v; };
+        text('login-title', on ? 'เข้าใช้ครั้งแรก' : 'เข้าสู่ระบบพนักงาน');
+        text('login-password-label', on ? 'ตั้งรหัสผ่านใหม่' : 'รหัสผ่าน');
+        text('login-password-hint', on ? 'ตั้งเองอย่างน้อย 6 ตัว แล้วจำไว้ใช้ทุกครั้ง' : 'ใส่รหัสผ่านเดิมที่เคยตั้งไว้ ไม่ต้องตั้งใหม่');
+        text('login-submit', on ? 'ตั้งรหัสผ่านและเข้าสู่ระบบ' : 'เข้าสู่ระบบ');
+        text('login-first-toggle', on ? 'เคยตั้งรหัสผ่านแล้ว กลับไปเข้าสู่ระบบ' : 'เข้าใช้ครั้งแรก (มีรหัส 6 หลักจากผู้ดูแล)');
+        const pw = document.getElementById('login-password');
+        pw.placeholder = on ? 'รหัสผ่านใหม่' : 'รหัสผ่านเดิม';
+        pw.autocomplete = on ? 'new-password' : 'current-password';
+        document.getElementById('login-code-box').classList.toggle('hidden', !on);
+        document.getElementById('login-model-box').classList.toggle('hidden', !on);
+        document.getElementById('login-browser-tip').classList.toggle('hidden', on);
+        document.getElementById('login-new-place-hint').classList.toggle('hidden', on || (!DEVICE_IS_NEW && !ICON_RETIRED));
+        if (!on) document.getElementById('login-first-code').value = '';
+      }
+
       function renderLoginDeviceInfo() {
         const modelEl = document.getElementById('login-model');
         const modelHint = document.getElementById('login-model-hint');
@@ -2041,7 +2063,7 @@
         // อธิบายว่าทำไมต้องกด PDPA + กรอกรหัสอีก ทั้งที่เคยใช้แล้ว (ไม่ใช่ระบบเสีย)
         const newHint = document.getElementById('login-new-place-hint');
         if (newHint) {
-          newHint.classList.toggle('hidden', !DEVICE_IS_NEW && !ICON_RETIRED);
+          newHint.classList.toggle('hidden', loginFirstMode || (!DEVICE_IS_NEW && !ICON_RETIRED));
           newHint.textContent = ICON_RETIRED
             ? `ไอคอนแอปนี้เลิกใช้แล้ว กรุณาเปิดใน ${WEB_BROWSER} แล้วเข้าสู่ระบบที่นั่นแทน`
             : 'ถ้าเคยใช้แอปนี้แล้ว แต่ต้องกดยอมรับ PDPA และกรอกรหัสอีก ไม่ใช่ระบบเสีย กรอกรหัสพนักงาน + รหัสผ่านเดิมได้เลย ถ้าลืมรหัสผ่าน ให้แจ้งผู้ดูแล';
@@ -2077,24 +2099,23 @@
         btn.disabled = true;
         btn.textContent = 'กำลังตรวจสอบ...';
         const modelEl = document.getElementById('login-model');
-        const model = ((modelEl && modelEl.value) || PHONE_MODEL_GUESS || '').trim().slice(0, 60);
+        // ช่องรุ่นแสดงเฉพาะครั้งแรก ครั้งอื่นไม่ส่ง เพื่อไม่ทับรุ่นที่พนักงานแก้ไว้เอง (ถ้ายังว่าง คำสั่ง me จะเติมให้)
+        const model = loginFirstMode ? ((modelEl && modelEl.value) || PHONE_MODEL_GUESS || '').trim().slice(0, 60) : '';
         const r = await api({ type: 'login', empId, password: pw, firstCode: codeEl.value.trim(), deviceId: deviceProfile.deviceId, browser: BROWSER_TAG, model, phone: await phoneModelReady, pdpa: pdpaPayload() });
         btn.disabled = false;
-        btn.textContent = 'เข้าสู่ระบบ';
+        const wrongPw = !r.ok && /รหัสผ่านไม่ถูกต้อง/.test(r.message || '');
+        setLoginFirstMode(r.ok || wrongPw ? false : Boolean(loginFirstMode || r.needCode || r.firstTime));
         if (!r.ok) {
-          if (r.needCode) {
-            document.getElementById('login-code-box').classList.remove('hidden');
-            codeEl.focus();
-          }
-          err.textContent = r.message || 'เข้าสู่ระบบไม่สำเร็จ';
+          if (r.needCode) codeEl.focus();
+          err.textContent = (r.message || 'เข้าสู่ระบบไม่สำเร็จ') + (wrongPw ? ' ให้ใส่รหัสผ่านเดิมที่เคยตั้งไว้ ถ้าจำไม่ได้ ให้แจ้งผู้ดูแล' : '');
           err.classList.remove('hidden');
           return;
         }
         session = { token: r.token, profile: r.profile };
         employees = [{ ...r.profile }];
         pwEl.value = '';
-        codeEl.value = '';
-        document.getElementById('login-code-box').classList.add('hidden');
+        document.getElementById('login-show-password').checked = false;
+        pwEl.type = 'password';
         saveState();
         closeLoginModal();
         renderAll();
@@ -4997,6 +5018,13 @@
 
         // Employee login / logout / password / retry
         document.getElementById('login-submit').addEventListener('click', submitLogin);
+        document.getElementById('login-first-toggle').addEventListener('click', () => {
+          document.getElementById('login-error').classList.add('hidden');
+          setLoginFirstMode(!loginFirstMode);
+        });
+        document.getElementById('login-show-password').addEventListener('change', (e) => {
+          document.getElementById('login-password').type = e.target.checked ? 'text' : 'password';
+        });
         ['login-emp-id', 'login-password'].forEach((id) => {
           document.getElementById(id).addEventListener('keydown', (e) => {
             if (e.key === 'Enter') submitLogin();
