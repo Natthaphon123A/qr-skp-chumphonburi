@@ -1926,7 +1926,11 @@
           let r = null;
           try { r = JSON.parse(text); } catch (e) { r = null; }
           if (!r) return { ok: false, network: true, message: 'ระบบกลางตอบกลับไม่ถูกต้อง กรุณาลองใหม่' };
-          if (r.needLogin && session && payload.type !== 'login') onSessionExpired(r.message);
+          // เทียบ token ก่อน: คำตอบเก่าที่มาช้าต้องไม่ทำให้คนที่เพิ่งเข้าสู่ระบบใหม่หลุดออก
+          if (r.needLogin && session && payload.token === session.token) {
+            r.message = sessionEndedText(payload.type);
+            onSessionExpired(r.message);
+          }
           if (r.needConsent || (r.pdpaOk === false && pdpaAccepted() && r.config && r.config.pdpaVersion && r.config.pdpaVersion !== PDPA_VERSION)) {
             resetPdpa();
             showPdpaModal();
@@ -2131,7 +2135,21 @@
         if (window.appTour) window.appTour.auto();   // ครั้งแรกหลังเข้าสู่ระบบ: แสดงคำแนะนำการใช้งาน
       }
 
+      // ระบบกลางเลิกรับ token นี้แล้ว: เปลี่ยนรหัสผ่าน ย้ายเครื่อง หรือผู้ดูแลรีเซ็ต
+      function sessionEndedText(type) {
+        const why = 'ออกจากระบบแล้ว อาจเพราะเปลี่ยนรหัสผ่าน ย้ายไปใช้มือถืออีกเครื่อง หรือผู้ดูแลรีเซ็ตบัญชี กรุณาเข้าสู่ระบบด้วยรหัสผ่านล่าสุด';
+        return type === 'scan' || type === 'outing' ? `ยังไม่ได้บันทึกเวลา ${why} แล้วสแกนใหม่อีกครั้ง` : why;
+      }
+
       function onSessionExpired(msg) {
+        // ปิดกล้องและหน้าต่างที่ค้างอยู่ ไม่ให้บังหน้าเข้าสู่ระบบ และทิ้งรายการที่รอส่งของการเข้าสู่ระบบเดิม
+        stopCamera();
+        stopOutingCamera();
+        if (pendingScanContext) closeSelfieModal();
+        closeReasonModal();
+        closeConfirmModal();
+        ['pw-modal', 'line-modal'].forEach((id) => document.getElementById(id).classList.add('hidden'));
+        hideRetry();
         session = null;
         if (!isAdminUnlocked) {
           employees = [];
@@ -3613,7 +3631,7 @@
 
         playBeep(true);
         showScanFeedback({
-          title: r.network ? 'ส่งข้อมูลไม่สำเร็จ ยังไม่ได้บันทึกเวลา' : 'ระบบกลางไม่อนุญาตให้บันทึก',
+          title: r.network ? 'ส่งข้อมูลไม่สำเร็จ ยังไม่ได้บันทึกเวลา' : r.needLogin ? 'ยังไม่ได้บันทึกเวลา ต้องเข้าสู่ระบบใหม่ก่อน' : 'ระบบกลางไม่อนุญาตให้บันทึก',
           meta: r.message || 'เงื่อนไขไม่ผ่านการตรวจสอบจากเซิร์ฟเวอร์',
           time: `${getLocalTimeStr()} น.`,
           typeLabel: 'ยังไม่ได้บันทึก',
@@ -3622,7 +3640,7 @@
           photo: ''
         });
         setSyncBadge('err', 'ยังไม่ได้บันทึก');
-        showToast(r.message || 'บันทึกไม่สำเร็จ', 'error');
+        if (!r.needLogin) showToast(r.message || 'บันทึกไม่สำเร็จ', 'error');
         if (r.network || r.retry) showRetry(r.message, () => finalizeAttendance(ctx, photoDataUrl));
         // นาฬิกามือถือไม่ตรงกับเซิร์ฟเวอร์: เซิร์ฟเวอร์ขอเหตุผล ให้เลือกแล้วส่งรูปเดิมอีกครั้ง
         if (r.needReason) {
@@ -4031,7 +4049,7 @@
 
         playBeep(true);
         showResultBurst(false);
-        showToast((r.network ? 'ยังไม่ได้บันทึก: ' : '') + (r.message || 'ระบบกลางปฏิเสธการบันทึก'), 'error');
+        if (!r.needLogin) showToast((r.network ? 'ยังไม่ได้บันทึก: ' : '') + (r.message || 'ระบบกลางปฏิเสธการบันทึก'), 'error');
         if (r.network || r.retry) showRetry(r.message, () => finalizeOuting(ctx, photoDataUrl));
       }
 
@@ -5124,6 +5142,11 @@
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible' && !isSubmittingAttendance) fetchFromGoogleSheet(true);
         });
+        // เปิดหน้าค้างไว้บนจอ: ถามระบบกลางทุก 2 นาทีว่ายังเข้าสู่ระบบอยู่ไหม ถ้าไม่ api() จะพาไปหน้าเข้าสู่ระบบ
+        setInterval(() => {
+          if (!session || isAdminUnlocked || document.hidden || window.skpApp.scanning()) return;
+          api({ type: 'me', token: session.token, deviceId: deviceProfile.deviceId, pdpa: pdpaPayload() });
+        }, 2 * 60 * 1000);
 
         // Admin Settings Modal
         const gpsModal = document.getElementById('gps-modal');
