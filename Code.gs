@@ -73,11 +73,12 @@ const LOCKOUT_SEC = 15 * 60;
 const MAX_FAILS_NEW_DEVICES = 10;  // PIN ผิดรวมกันทุกเครื่องที่ยังไม่เคยเข้าเมนูผู้ดูแล (เครื่องที่เคยเข้าได้ไม่ถูกล็อกตาม)
 const MAX_ADMIN_DEVICES = 10;      // จำเครื่องผู้ดูแลที่เคยใส่ PIN ถูกไว้กี่เครื่อง
 const FIRST_CODE_DAYS = 7;         // รหัสเข้าใช้ครั้งแรกที่ผู้ดูแลออกให้ ใช้ได้กี่วัน
-const DEVICE_SELF_MOVE_DAYS = 7;   // พนักงานย้ายมือถือ/เบราว์เซอร์เองได้ 1 ครั้งต่อ 7 วัน (ใช้รหัสผ่าน)
+const DEVICE_SELF_MOVE_DAYS = 7;   // พนักงานย้ายไปมือถืออีกเครื่องเองได้ 1 ครั้งต่อ 7 วัน (ใช้รหัสผ่าน)
+const MAX_PLACES = 6;              // 1 บัญชีจำเบราว์เซอร์ในมือถือเครื่องเดียวกันได้กี่ที่  เกินนี้ตัดที่ไม่ได้ใช้นานสุดออก
 
 // คอลัมน์ (เริ่มที่ 1)
-const EMP = { ID: 1, NAME: 2, DEPT: 3, DEVICE: 5, PWHASH: 6, SALT: 7, TOKEN: 8, MODEL: 9, OPENED: 10, WIDTH: 10 };
-const EMP_HEADERS = ['รหัสพนักงาน', 'ชื่อ-สกุล', 'แผนก', '', 'รหัสเครื่องที่ผูก', 'รหัสผ่าน (เข้ารหัสแล้ว)', 'salt', 'token (เข้ารหัสแล้ว)', 'รุ่นมือถือ', 'เปิดจาก (เบราว์เซอร์)'];
+const EMP = { ID: 1, NAME: 2, DEPT: 3, DEVICE: 5, PWHASH: 6, SALT: 7, TOKEN: 8, MODEL: 9, OPENED: 10, PLACES: 11, WIDTH: 11 };
+const EMP_HEADERS = ['รหัสพนักงาน', 'ชื่อ-สกุล', 'แผนก', '', 'รหัสเครื่องที่ผูก', 'รหัสผ่าน (เข้ารหัสแล้ว)', 'salt', 'token (เข้ารหัสแล้ว)', 'รุ่นมือถือ', 'เปิดจาก (เบราว์เซอร์)', 'ข้อมูลเครื่อง (ระบบใช้ ห้ามแก้)'];
 const LOG = { DATE: 1, EMP: 2, NAME: 3, DEPT: 4, IN: 5, IN_ST: 6, OUT: 7, OUT_ST: 8, DIST: 9, COORDS: 10, PHOTO_IN: 11, PHOTO_OUT: 12, NOTE: 13, REASON: 14, REVIEW: 15, WIDTH: 15 };
 const LOG_HEADERS = ['วันที่', 'รหัสพนักงาน', 'ชื่อ-สกุล', 'แผนก', 'เวลาเข้า', 'สถานะเข้า', 'เวลาออก', 'สถานะออก', 'ระยะ (ม.)', 'พิกัด', 'ภาพตอนเข้า', 'ภาพตอนออก', 'หมายเหตุ', 'เหตุที่เข้าหลังเวลา', 'ผลตรวจผู้ดูแล'];
 
@@ -261,7 +262,7 @@ function loadEmployees() {
   return { sh, rows: readRows(sh, EMP.WIDTH) };
 }
 function empFromRow(r, idx) {
-  return {
+  const emp = {
     row: idx + 2,
     id: normId(r[EMP.ID - 1]),
     name: String(r[EMP.NAME - 1] || '').trim(),
@@ -273,6 +274,65 @@ function empFromRow(r, idx) {
     model: String(r[EMP.MODEL - 1] || '').trim(),
     opened: String(r[EMP.OPENED - 1] || '').trim()
   };
+  emp.places = readPlaces(emp, r[EMP.PLACES - 1]);
+  return emp;
+}
+
+// ---------------------------------------------------------------------
+//  เบราว์เซอร์แต่ละตัวเก็บรหัสเครื่องของตัวเอง เว็บจึงไม่รู้แน่ชัดว่า 2 เบราว์เซอร์อยู่ในมือถือเครื่องเดียวกัน
+//  ระบบจึงเทียบระบบปฏิบัติการและรุ่นที่หน้าเว็บอ่านได้เอง:
+//    ต่างกันชัดเจน = มือถืออีกเครื่อง (ใช้กฎย้ายเครื่อง)   ตรงกันหรือไม่ทราบรุ่น = เครื่องเดิม (เข้าได้ และจดประวัติไว้)
+//  คอลัมน์ K เก็บทุกที่ที่เข้าใช้: d รหัสเครื่อง, t token (เข้ารหัสแล้ว), o ระบบ, m รุ่น, b เบราว์เซอร์, a วันที่เพิ่ม, l ใช้ล่าสุด, s รุ่นตรงกับมือถือของใคร
+//  คอลัมน์ E และ H คือที่ที่เข้าสู่ระบบล่าสุด  ข้อมูลเดิมก่อนมีคอลัมน์ K จึงใช้ต่อได้เลย
+// ---------------------------------------------------------------------
+function readPlaces(emp, raw) {
+  if (!emp.deviceId) return [];
+  let list = [];
+  try {
+    const v = JSON.parse(String(raw || '[]'));
+    if (Array.isArray(v)) list = v.filter((p) => p && validDeviceId(p.d));
+  } catch (e) { /* ข้อมูลเสีย ใช้เฉพาะคอลัมน์ E และ H */ }
+  let main = list.find((p) => p.d === emp.deviceId);
+  if (!main) {
+    main = { d: emp.deviceId, o: osOf(emp.opened), m: '', b: emp.opened };
+    list.push(main);
+  }
+  main.t = emp.tokenHash;
+  return list;
+}
+function placeOf(emp, deviceId) {
+  const id = String(deviceId || '').trim();
+  return emp.places.find((p) => p.d === id) || null;
+}
+function osOf(browser) {
+  return /iPhone/i.test(browser) ? 'iPhone' : /Android/i.test(browser) ? 'Android' : '';
+}
+// iPhone ที่เปิดแบบเว็บเดสก์ท็อปจะอ่านรุ่นได้เป็น iPad จึงถือว่าไม่ทราบรุ่น
+function autoModel(v) {
+  const m = cleanModel(v);
+  return m === 'iPad' ? '' : m;
+}
+function phoneDiffers(a, b) {
+  return Boolean((a.o && b.o && a.o !== b.o) || (a.m && b.m && a.m !== b.m));
+}
+function isOtherPhone(places, here) {
+  if (places.some((p) => p.m && p.m === here.m && !phoneDiffers(p, here))) return false;
+  return places.some((p) => phoneDiffers(p, here));
+}
+function trimPlaces(list, keepId) {
+  const out = list.slice();
+  while (out.length > MAX_PLACES) {
+    let drop = -1;
+    out.forEach((p, i) => { if (p.d !== keepId && (drop < 0 || String(p.l || '') < String(out[drop].l || ''))) drop = i; });
+    out.splice(drop, 1);
+  }
+  return out;
+}
+// บันทึก token และข้อมูลทุกที่ของพนักงาน 1 คน (ต้องอยู่ใน withLock)
+function savePlaces(sh, emp) {
+  const main = placeOf(emp, emp.deviceId);
+  writeCells(sh, emp.row, EMP.TOKEN, [(main && main.t) || '']);
+  writeCells(sh, emp.row, EMP.PLACES, [JSON.stringify(emp.places)]);
 }
 function findEmp(rows, empId) {
   const id = normId(empId);
@@ -360,7 +420,7 @@ function saveAdminDevices(list) {
 
 // รหัสผ่านพนักงานก็นับแยก: มือถือที่ผูกไว้แล้วไม่ถูกล็อกตามเครื่องอื่นที่มาเดารหัส
 function loginLockKey(emp, deviceId) {
-  return (emp.deviceId && emp.deviceId === String(deviceId || '').trim() ? 'login-own:' : 'login:') + emp.id;
+  return (placeOf(emp, deviceId) ? 'login-own:' : 'login:') + emp.id;
 }
 
 // =====================================================================
@@ -390,8 +450,9 @@ function requireEmployee(d) {
   const { rows } = loadEmployees();
   for (let i = 0; i < rows.length; i++) {
     const emp = empFromRow(rows[i], i);
-    if (emp.tokenHash && emp.tokenHash === th) {
-      if (!emp.deviceId || emp.deviceId !== deviceId) {
+    const place = emp.places.find((p) => p.t && p.t === th);
+    if (place) {
+      if (place.d !== deviceId) {
         fail('บัญชีนี้ใช้ได้เฉพาะมือถือที่ผูกไว้ กรุณาเข้าสู่ระบบใหม่ หรือแจ้งผู้ดูแลให้รีเซ็ตเครื่อง', { needLogin: true });
       }
       return emp;
@@ -420,7 +481,10 @@ function handleLogin(d) {
     // มือถือเครื่องนี้ผูกกับคนอื่นอยู่หรือไม่
     for (let i = 0; i < rows.length; i++) {
       const other = empFromRow(rows[i], i);
-      if (other.id !== emp.id && other.deviceId && other.deviceId === deviceId) {
+      if (other.id !== emp.id && placeOf(other, deviceId)) {
+        if (emp.pwHash && hashPassword(password, emp.salt) === emp.pwHash) {
+          audit(emp.id, 'ไม่ให้เข้า: มือถือเครื่องนี้เป็นของคนอื่น', 'เครื่อง ' + deviceId.slice(-6) + ' ผูกกับ ' + other.id);
+        }
         fail('มือถือเครื่องนี้ผูกกับบัญชี ' + other.id + ' อยู่แล้ว (1 เครื่อง ใช้ได้ 1 คน)');
       }
     }
@@ -446,41 +510,55 @@ function handleLogin(d) {
       const left = recordFail(lockKey);
       fail(left > 0 ? 'รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง (เหลือ ' + left + ' ครั้ง)' : 'ใส่รหัสผิดเกิน ' + MAX_FAILS + ' ครั้ง ระบบล็อกไว้ 15 นาที');
     }
-    // รหัสผ่านถูก แต่มาจากมือถือ/เบราว์เซอร์ใหม่ (เช่น เปลี่ยนจาก Samsung Internet เป็น Chrome หรือเปลี่ยนมือถือ)
-    // ย้ายเองได้ 1 ครั้งทุก DEVICE_SELF_MOVE_DAYS วัน และเก็บประวัติในชีตบันทึกการแก้ไข  เกินกว่านั้นต้องให้ผู้ดูแลรีเซ็ต
+    // รหัสผ่านถูก: ที่เดิมหรือเบราว์เซอร์อื่นในมือถือเครื่องเดิม เข้าได้เลย และที่อื่นไม่ถูกออกจากระบบ
+    // มือถืออีกเครื่อง: ย้ายเองได้ 1 ครั้งทุก DEVICE_SELF_MOVE_DAYS วัน เครื่องเดิมออกจากระบบ  เกินกว่านั้นต้องให้ผู้ดูแลรีเซ็ต
+    const here = { o: osOf(d.browser), m: autoModel(d.phone) };
+    const known = placeOf(emp, deviceId);
+    const oldTail = emp.deviceId.slice(-6);
     let movedDevice = false;
     let switchedBack = false;
-    if (emp.deviceId && emp.deviceId !== deviceId) {
+    let similar = '';
+    if (!known && isOtherPhone(emp.places, here)) {
       const props = PropertiesService.getScriptProperties();
       const moveKey = 'DEVMOVE_' + emp.id;
-      const prevKey = 'DEVPREV_' + emp.id;   // เครื่อง/เบราว์เซอร์ที่ผูกไว้ก่อนหน้าล่าสุด
+      const prevKey = 'DEVPREV_' + emp.id;   // รหัสเครื่องของมือถือที่ผูกไว้ก่อนหน้า (คั่นด้วย ,)
       const last = props.getProperty(moveKey);
       const daysSince = last ? (Date.now() - Number(last)) / 86400000 : Infinity;
-      if (props.getProperty(prevKey) === deviceId) {
-        // กลับมาใช้เครื่อง/เบราว์เซอร์ที่ตัวเองเคยผูกไว้ก่อนหน้า (เช่น iPhone สลับ Safari กับไอคอนแอปบนหน้าจอโฮม)
-        // ไม่นับเป็นการย้ายเครื่อง ใช้งานได้ทีละที่เดียวเหมือนเดิม เพราะ token ของที่เดิมจะใช้ไม่ได้
-        props.setProperty(prevKey, emp.deviceId);
-        switchedBack = true;
+      if (String(props.getProperty(prevKey) || '').split(',').indexOf(deviceId) >= 0) {
+        switchedBack = true;   // กลับไปใช้มือถือเครื่องก่อนหน้าของตัวเอง ไม่นับเป็นการย้าย
       } else if (daysSince < DEVICE_SELF_MOVE_DAYS) {
         const nextDate = Utilities.formatDate(new Date(Number(last) + DEVICE_SELF_MOVE_DAYS * 86400000), TZ, 'dd/MM/yyyy');
-        fail('บัญชีนี้ใช้กับมือถือหรือเบราว์เซอร์อื่นอยู่ และเพิ่งย้ายไปเมื่อไม่นานนี้ กรุณากลับไปใช้เบราว์เซอร์เดิม ' +
-          '(Android ใช้ Chrome, iPhone ใช้ Safari หรือไอคอนแอปบนหน้าจอโฮม ที่ใดที่หนึ่งเท่านั้น) หรือแจ้งผู้ดูแลให้กด “รีเซ็ตเครื่อง/รหัสผ่าน” (ย้ายเองได้อีกครั้งวันที่ ' + nextDate + ')');
-      }
-      if (!switchedBack) {
+        fail('บัญชีนี้ใช้กับมือถืออีกเครื่องอยู่ และเพิ่งย้ายไปเมื่อไม่นานนี้ กรุณาใช้มือถือเครื่องนั้น ' +
+          'หรือแจ้งผู้ดูแลให้กด “รีเซ็ตเครื่อง/รหัสผ่าน” (ย้ายเองได้อีกครั้งวันที่ ' + nextDate + ')');
+      } else {
         props.setProperty(moveKey, String(Date.now()));
-        props.setProperty(prevKey, emp.deviceId);
         movedDevice = true;
+      }
+      props.setProperty(prevKey, emp.places.map((p) => p.d).join(','));
+      emp.places = [];
+      // รุ่นตรงกับมือถือของพนักงานคนอื่น: อาจเป็นเรื่องบังเอิญ จดไว้ให้ผู้ดูแลดูเท่านั้น ไม่ห้ามเข้า
+      if (here.m) {
+        similar = rows.map(empFromRow).filter((x) => x.id && x.id !== emp.id && x.places.some((p) => p.m === here.m && !phoneDiffers(p, here)))
+          .map((x) => x.id).slice(0, 3).join(', ');
       }
     }
     clearFails(lockKey);
     if (firstTime) clearFirstCode(emp.id);
     const token = newSecret();
-    const model = cleanModel(d.model) || (emp.deviceId === deviceId ? emp.model : '');
+    const model = cleanModel(d.model) || (movedDevice || switchedBack ? '' : emp.model);
     const opened = cleanModel(d.browser);
-    writeCells(sh, emp.row, EMP.DEVICE, [deviceId, emp.pwHash, emp.salt, sha256Hex(token), model, opened]);
+    const place = {
+      d: deviceId, t: sha256Hex(token), o: here.o || (known && known.o) || '', m: here.m || (known && known.m) || '', b: opened,
+      a: (known && known.a) || todayStr(), l: todayStr()
+    };
+    if (similar || (known && known.s)) place.s = similar || known.s;
+    const added = !known && !firstTime && !movedDevice && !switchedBack;
+    const places = trimPlaces(emp.places.filter((p) => p.d !== deviceId).concat(place), deviceId);
+    writeCells(sh, emp.row, EMP.DEVICE, [deviceId, emp.pwHash, emp.salt, place.t, model, opened, JSON.stringify(places)]);
+    if (added) audit(emp.id, 'เข้าใช้จากเบราว์เซอร์อื่นในมือถือ', 'เครื่อง ' + deviceId.slice(-6) + ' | ' + opened + ' | ' + (place.m ? 'รุ่น ' + place.m : 'ไม่ทราบรุ่น'));
     if (firstTime) audit(emp.id, 'ลงทะเบียนครั้งแรก', 'ผูกเครื่อง ' + deviceId.slice(-6) + (model ? ' | รุ่น ' + model : ''));
-    if (switchedBack) audit(emp.id, 'สลับกลับเครื่อง/เบราว์เซอร์เดิม', 'เครื่อง ' + emp.deviceId.slice(-6) + ' → ' + deviceId.slice(-6) + ' | ' + String(d.browser || '').slice(0, 40));
-    if (movedDevice) audit(emp.id, 'ย้ายเครื่องเอง (ใช้รหัสผ่าน)', 'เครื่องเดิม ' + emp.deviceId.slice(-6) + ' → เครื่องใหม่ ' + deviceId.slice(-6) + ' | ' + String(d.browser || '').slice(0, 40) + (model ? ' | รุ่น ' + model : ''));
+    if (switchedBack) audit(emp.id, 'สลับกลับมือถือเครื่องก่อนหน้า', 'เครื่อง ' + oldTail + ' → ' + deviceId.slice(-6) + ' | ' + String(d.browser || '').slice(0, 40));
+    if (movedDevice) audit(emp.id, 'ย้ายเครื่องเอง (ใช้รหัสผ่าน)', 'เครื่องเดิม ' + oldTail + ' → เครื่องใหม่ ' + deviceId.slice(-6) + ' | ' + String(d.browser || '').slice(0, 40) + (model ? ' | รุ่น ' + model : '') + (similar ? ' | รุ่นตรงกับมือถือของ ' + similar : ''));
     return { ok: true, token, firstTime, movedDevice, switchedBack, profile: publicEmp(emp) };
   });
   res.pdpaOk = hasConsent(res.profile, deviceId) || recordConsent(res.profile, d);
@@ -490,8 +568,10 @@ function handleLogin(d) {
 function handleLogout(d) {
   const emp = requireEmployee(d);
   return withLock(() => {
-    const { sh } = loadEmployees();
-    writeCells(sh, emp.row, EMP.TOKEN, ['']);
+    const { sh, rows } = loadEmployees();
+    const cur = findEmp(rows, emp.id);
+    const place = cur && placeOf(cur, d.deviceId);
+    if (place) { place.t = ''; savePlaces(sh, cur); }   // ออกเฉพาะที่นี่
     return { ok: true };
   });
 }
@@ -507,24 +587,40 @@ function handleChangePassword(d) {
   }
   if (next.length < MIN_PASSWORD_LEN) fail('รหัสผ่านใหม่ต้องมีอย่างน้อย ' + MIN_PASSWORD_LEN + ' ตัว');
   return withLock(() => {
-    const { sh } = loadEmployees();
+    const { sh, rows } = loadEmployees();
+    const now = findEmp(rows, emp.id);
+    if (!now) fail('ไม่พบรหัสพนักงาน');
     const salt = newSecret().slice(0, 16);
-    writeCells(sh, emp.row, EMP.PWHASH, [hashPassword(next, salt), salt]);
+    writeCells(sh, now.row, EMP.PWHASH, [hashPassword(next, salt), salt]);
+    // เปลี่ยนรหัสผ่านแล้ว ที่อื่นต้องเข้าสู่ระบบใหม่ เหลือเฉพาะที่ที่กดเปลี่ยน
+    now.places.forEach((p) => { if (p.d !== String(d.deviceId || '').trim()) p.t = ''; });
+    savePlaces(sh, now);
     return { ok: true, message: 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว' };
   });
 }
 
-// พนักงานที่ผูกเครื่องไว้ก่อนมีช่องรุ่นมือถือ: เติมรุ่นที่หน้าเว็บเดาให้ครั้งเดียว (ไม่ทับค่าที่มีแล้ว)
-function fillModelIfEmpty(emp, d) {
-  const model = cleanModel(d.model);
-  if (!model || emp.model) return;
+// จดวันที่ใช้ล่าสุดและรุ่นที่หน้าเว็บอ่านได้ ของที่ที่กำลังใช้ (เขียนชีตไม่เกินวันละครั้งต่อที่ เว้นแต่รุ่นเปลี่ยน)
+// พนักงานที่ผูกเครื่องไว้ก่อนมีช่องรุ่นมือถือ: เติมช่องรุ่นให้ครั้งเดียว (ไม่ทับค่าที่มีแล้ว)
+function touchPlace(emp, d) {
+  const model = cleanModel(d.model), auto = autoModel(d.model), os = osOf(d.browser), today = todayStr();
+  const stale = (p) => p && (p.l !== today || (auto && p.m !== auto) || (os && p.o !== os));
+  const needModel = Boolean(model && !emp.model && emp.deviceId === String(d.deviceId || '').trim());
+  if (!needModel && !stale(placeOf(emp, d.deviceId))) return;
   try {
     withLock(() => {
       const { sh, rows } = loadEmployees();
       const cur = findEmp(rows, emp.id);
-      if (cur && !cur.model && cur.deviceId === emp.deviceId) writeCells(sh, cur.row, EMP.MODEL, [model, cleanModel(d.browser)]);
+      if (!cur) return;
+      if (needModel && !cur.model && cur.deviceId === emp.deviceId) writeCells(sh, cur.row, EMP.MODEL, [model, cleanModel(d.browser)]);
+      const p = placeOf(cur, d.deviceId);
+      if (!stale(p)) return;
+      p.l = today;
+      if (auto) p.m = auto;
+      if (os) p.o = os;
+      if (!p.b) p.b = cleanModel(d.browser);
+      savePlaces(sh, cur);
     });
-  } catch (e) { console.warn('fillModelIfEmpty: ' + e); }
+  } catch (e) { console.warn('touchPlace: ' + e); }
 }
 
 function minStr(a, b) { return a < b ? a : b; }
@@ -536,7 +632,7 @@ function handleMe(d) {
   const logs = readLogs().filter((l) => l.empId === emp.id && l.date >= since);
   const outings = readOutings().filter((o) => o.empId === emp.id && o.date >= since);
   const pdpaOk = hasConsent(emp, d.deviceId) || recordConsent(emp, d);
-  fillModelIfEmpty(emp, d);
+  touchPlace(emp, d);
   return { ok: true, pdpaOk, profile: publicEmp(emp), today, logs, outings, holidays: loadHolidays(), announcements: activeAnnouncements(today), lineLinked: lineLinks().some((l) => l.empId === emp.id), config: cfg, serverTime: nowTimeStr() };
 }
 
@@ -766,7 +862,9 @@ function handleAdminData(d) {
   const employees = rows.map(empFromRow).filter((e) => e.id).map((e) => ({
     id: e.id, name: e.name, dept: e.dept,
     deviceBound: Boolean(e.deviceId), deviceTail: e.deviceId ? e.deviceId.slice(-6) : '', model: e.model, opened: e.opened,
-    hasPassword: Boolean(e.pwHash), loggedIn: Boolean(e.tokenHash)
+    hasPassword: Boolean(e.pwHash), loggedIn: e.places.some((p) => p.t),
+    places: e.places.map((p) => ({ tail: p.d.slice(-6), model: p.m || '', opened: p.b || '', last: p.l || '', similar: p.s || '' })),
+    mixedPhones: e.places.some((p) => e.places.some((q) => phoneDiffers(p, q)))
   }));
   return {
     ok: true, today, since, employees,
@@ -888,7 +986,7 @@ function handleAdminResetDevice(d) {
     const emp = findEmp(rows, d.empId);
     if (!emp) fail('ไม่พบรหัสพนักงาน');
     // ล้างเครื่อง, รหัสผ่าน, token  พนักงานจะตั้งรหัสผ่านใหม่ตอน login ครั้งถัดไป
-    writeCells(sh, emp.row, EMP.DEVICE, ['', '', '', '', '', '']);
+    writeCells(sh, emp.row, EMP.DEVICE, ['', '', '', '', '', '', '']);
     clearFails('login:' + emp.id);
     clearFails('login-own:' + emp.id);
     const firstCode = issueFirstCode(emp.id);
@@ -919,7 +1017,7 @@ function handleAdminSaveEmployee(d) {
       audit('ผู้ดูแล', 'แก้ข้อมูลพนักงาน', id + ' ' + name + ' / ' + dept);
     } else {
       if (dup) fail('รหัสพนักงาน ' + id + ' มีอยู่แล้ว');
-      appendRowText(sh, [id, name, dept, '', '', '', '', '', '', '']);
+      appendRowText(sh, [id, name, dept, '', '', '', '', '', '', '', '']);
       audit('ผู้ดูแล', 'เพิ่มพนักงาน', id + ' ' + name + ' / ' + dept);
       return { ok: true, firstCode: issueFirstCode(id), firstCodeDays: FIRST_CODE_DAYS };
     }

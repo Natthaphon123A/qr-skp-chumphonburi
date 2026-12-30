@@ -1407,7 +1407,7 @@
       <div>
         <h3 class="text-lg font-bold text-slate-900">เข้าสู่ระบบพนักงาน</h3>
         <p class="text-xs text-slate-600 mt-1">ต้องเข้าสู่ระบบก่อนสแกนลงเวลา บัญชีจะผูกกับมือถือเครื่องนี้เครื่องเดียว</p>
-        <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-2"><b>ใช้เบราว์เซอร์เดิมทุกครั้ง:</b> Android ใช้ <b>Chrome</b> / iPhone ใช้ <b>Safari</b> ถ้าสลับเบราว์เซอร์ ระบบจะถือว่าเป็นเครื่องใหม่ และอย่าใช้แท็บส่วนตัว (Private)</p>
+        <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-2"><b>แนะนำ:</b> Android ใช้ <b>Chrome</b> / iPhone ใช้ <b>Safari</b> และอย่าใช้แท็บส่วนตัว (Private)</p>
       </div>
       <div>
         <label for="login-emp-id" class="block text-xs font-semibold text-slate-700 mb-1">รหัสพนักงาน</label>
@@ -1461,7 +1461,7 @@
         <span class="text-sm font-semibold text-slate-800">ข้าพเจ้าได้อ่านและเข้าใจข้อความข้างต้นแล้ว และยินยอมให้สหกรณ์เก็บและใช้ข้อมูลส่วนบุคคลของข้าพเจ้าตามที่ระบุไว้</span>
       </label>
       <button type="button" id="pdpa-accept" disabled class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-bold">ยอมรับและเริ่มใช้งาน</button>
-      <p class="text-[11px] text-slate-500 text-center">ต้องติ๊กช่องด้านบนก่อนจึงจะกดได้ ระบบจะถามครั้งเดียวต่อมือถือ 1 เครื่อง</p>
+      <p class="text-[11px] text-slate-500 text-center">ต้องติ๊กช่องด้านบนก่อนจึงจะกดได้ ปกติระบบจะถามครั้งเดียว</p>
     </div>
   </div>
 
@@ -2044,7 +2044,7 @@
           newHint.classList.toggle('hidden', !DEVICE_IS_NEW && !ICON_RETIRED);
           newHint.textContent = ICON_RETIRED
             ? `ไอคอนแอปนี้เลิกใช้แล้ว กรุณาเปิดใน ${WEB_BROWSER} แล้วเข้าสู่ระบบที่นั่นแทน`
-            : `ถ้าเคยใช้แอปนี้แล้ว แต่ต้องกดยอมรับ PDPA และกรอกรหัสอีก แปลว่าครั้งนี้เปิดจากที่ใหม่ (${OPEN_FROM}) ซึ่งมือถือแยกความจำไว้คนละที่ กรอกรหัสพนักงาน + รหัสผ่านเดิมได้เลย แล้วต่อไปให้เปิดจาก ${OPEN_FROM} ที่เดียวทุกครั้ง (ถ้าไปเปิดจากที่อื่นเพิ่มอีก ระบบจะไม่ให้ย้ายเองจนครบ 7 วัน)`;
+            : 'ถ้าเคยใช้แอปนี้แล้ว แต่ต้องกดยอมรับ PDPA และกรอกรหัสอีก ไม่ใช่ระบบเสีย กรอกรหัสพนักงาน + รหัสผ่านเดิมได้เลย ถ้าลืมรหัสผ่าน ให้แจ้งผู้ดูแล';
         }
         const warn = document.getElementById('login-storage-warning');
         if (warn) {
@@ -2078,7 +2078,7 @@
         btn.textContent = 'กำลังตรวจสอบ...';
         const modelEl = document.getElementById('login-model');
         const model = ((modelEl && modelEl.value) || PHONE_MODEL_GUESS || '').trim().slice(0, 60);
-        const r = await api({ type: 'login', empId, password: pw, firstCode: codeEl.value.trim(), deviceId: deviceProfile.deviceId, browser: BROWSER_TAG, model, pdpa: pdpaPayload() });
+        const r = await api({ type: 'login', empId, password: pw, firstCode: codeEl.value.trim(), deviceId: deviceProfile.deviceId, browser: BROWSER_TAG, model, phone: await phoneModelReady, pdpa: pdpaPayload() });
         btn.disabled = false;
         btn.textContent = 'เข้าสู่ระบบ';
         if (!r.ok) {
@@ -2100,10 +2100,8 @@
         renderAll();
         if (ICON_RETIRED) {
           showToast(`เข้าสู่ระบบแล้ว แต่ไอคอนแอปนี้เลิกใช้แล้ว ครั้งต่อไปให้เปิดใน ${WEB_BROWSER}`, 'warning');
-        } else if (r.movedDevice) {
-          showToast(`ย้ายการใช้งานมาที่ ${OPEN_FROM} บนมือถือเครื่องนี้แล้ว ที่เดิมจะออกจากระบบ ต่อไปเปิดจาก ${OPEN_FROM} ทุกครั้ง`, 'warning');
-        } else if (r.switchedBack) {
-          showToast(`กลับมาใช้ ${OPEN_FROM} แล้ว ที่อื่นจะออกจากระบบ ต่อไปเปิดจาก ${OPEN_FROM} ที่เดียวทุกครั้ง`, 'warning');
+        } else if (r.movedDevice || r.switchedBack) {
+          showToast('ย้ายการใช้งานมาที่นี่แล้ว ที่เดิมจะออกจากระบบ', 'warning');
         } else showToast(r.firstTime
           ? `ตั้งรหัสผ่านและผูกมือถือเครื่องนี้กับ ${r.profile.name} เรียบร้อย กรุณาจำรหัสผ่านไว้`
           : `ยินดีต้อนรับ ${r.profile.name}`, 'success');
@@ -2285,7 +2283,6 @@
       }
       const IN_APP_BROWSER = detectInAppBrowser();
       // เบราว์เซอร์หลักที่ให้ทุกคนใช้: Android = Chrome, iPhone = Safari
-      // ระบบจำมือถือผ่านข้อมูลในเบราว์เซอร์ ถ้าวันหนึ่งเปิด Chrome อีกวันเปิด Samsung Internet จะถือเป็นคนละเครื่อง
       function detectBrowserName() {
         if (IS_STANDALONE && IS_IOS) return 'Safari';
         if (/SamsungBrowser/i.test(UA)) return 'Samsung Internet';
@@ -2436,7 +2433,7 @@
                   : 'ที่ การตั้งค่า › แอป › ดูแอปทั้งหมด › ลงเวลา สหกรณ์ › ถอนการติดตั้ง') + '</li>' +
               '</ol>' +
             '</div>' +
-            '<div style="margin-top:12px;font-size:14px;color:#334155">ถ้า ' + name + ' แจ้งว่า “เพิ่งย้ายไปเมื่อไม่นานนี้” ให้กลับมากดปุ่มด้านล่างเพื่อลงเวลาก่อน แล้วแจ้งผู้ดูแลให้รีเซ็ตเครื่อง</div>' +
+            '<div style="margin-top:12px;font-size:14px;color:#334155">ถ้าเข้าสู่ระบบใน ' + name + ' ไม่ได้ ให้กลับมากดปุ่มด้านล่างเพื่อลงเวลาก่อน แล้วแจ้งผู้ดูแล</div>' +
             '<button type="button" id="icon-keep-once" style="' + btn + 'background:#fff;color:#334155;border:1px solid #cbd5e1">ใช้ไอคอนนี้ไปก่อน (เฉพาะครั้งนี้)</button>' +
           '</div>';
         document.body.appendChild(overlay);
@@ -2513,13 +2510,12 @@
         overlay.innerHTML =
           '<div style="max-width:420px;margin:24px auto;background:#fff;color:#0f172a;border-radius:16px;padding:20px;line-height:1.6;font-size:15px">' +
             '<div style="font-size:18px;font-weight:800;margin-bottom:6px">แนะนำให้เปิดด้วย ' + RECOMMENDED_BROWSER + '</div>' +
-            '<div>ตอนนี้เปิดด้วย <b>' + name + '</b> ระบบจำมือถือของท่านผ่านเบราว์เซอร์ ถ้าวันหนึ่งใช้ ' + name + ' อีกวันใช้ ' + RECOMMENDED_BROWSER +
-            ' ระบบจะถือว่าเป็นคนละเครื่อง และต้องเข้าสู่ระบบใหม่</div>' +
+            '<div>ตอนนี้เปิดด้วย <b>' + name + '</b> คู่มือและวิธีแก้ปัญหากล้องกับตำแหน่งเขียนไว้สำหรับ ' + RECOMMENDED_BROWSER + '</div>' +
             (IS_ANDROID
               ? '<a id="other-open-chrome" style="' + btn + 'background:#059669;color:#fff">เปิดใน Chrome</a>'
               : '<a id="other-open-safari" style="' + btn + 'background:#059669;color:#fff">เปิดใน Safari</a>') +
             '<button type="button" id="other-copy-link" style="' + btn + 'background:#e2e8f0;color:#0f172a">คัดลอกลิงก์</button>' +
-            '<button type="button" id="other-keep" style="' + btn + 'background:#fff;color:#334155;border:1px solid #cbd5e1">ใช้ ' + name + ' ต่อ (ต้องใช้ตัวนี้ทุกครั้ง)</button>' +
+            '<button type="button" id="other-keep" style="' + btn + 'background:#fff;color:#334155;border:1px solid #cbd5e1">ใช้ ' + name + ' ต่อ</button>' +
           '</div>';
         document.body.appendChild(overlay);
         const c = document.getElementById('other-open-chrome');
@@ -4620,6 +4616,18 @@
         return qr.createDataURL(6, 4);
       }
 
+      // ผู้ดูแลเท่านั้น: ที่ที่บัญชีนี้เข้าใช้ และข้อสังเกตที่ควรถามก่อน (ไม่ใช่หลักฐานว่าทำผิด)
+      function placesNote(emp) {
+        const places = Array.isArray(emp.places) ? emp.places : [];
+        const similar = [...new Set(places.map((p) => p.similar).filter(Boolean))].join(', ');
+        const list = places.length > 1
+          ? `<details class="text-[10px] mt-1 text-slate-600"><summary class="cursor-pointer font-semibold">เข้าใช้จาก ${places.length} ที่</summary>${places.map((p) => `<div class="mt-0.5">${escapeHtml(p.opened || 'ไม่ทราบเบราว์เซอร์')} (…${escapeHtml(p.tail)})${p.model ? ` • ${escapeHtml(p.model)}` : ''}${p.last ? ` • ล่าสุด ${escapeHtml(p.last)}` : ''}</div>`).join('')}</details>` : '';
+        const warn = (text) => `<div class="text-[10px] mt-1 px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">⚠️ ${text}</div>`;
+        return list
+          + (emp.mixedPhones ? warn('บัญชีนี้เข้าจากมือถือคนละรุ่น ควรถามเจ้าตัวก่อน') : '')
+          + (similar ? warn(`รุ่นตรงกับมือถือของ ${escapeHtml(similar)} อาจเป็นเรื่องบังเอิญ ควรถามก่อน`) : '');
+      }
+
       function renderEmployeesSection() {
         document.getElementById('emp-count').textContent = employees.length;
         const container = document.getElementById('print-badges-area');
@@ -4631,7 +4639,7 @@
 
         container.innerHTML = employees.map((emp) => {
           const qrUrl = createQrDataUrl(emp.id);
-          const devBadge = `<div class="text-[10px] mt-1 ${emp.deviceBound ? 'text-teal-700' : 'text-slate-400'}">${emp.deviceBound ? `ผูกมือถือแล้ว (…${escapeHtml(emp.deviceTail || '')})` : 'ยังไม่ผูกมือถือ'} • ${emp.hasPassword ? 'ตั้งรหัสผ่านแล้ว' : 'ยังไม่ตั้งรหัสผ่าน'}${emp.model ? `<br>📱 ${escapeHtml(emp.model)}${emp.opened ? ` • ${escapeHtml(emp.opened)}` : ''}` : ''}</div>`;
+          const devBadge = `<div class="text-[10px] mt-1 ${emp.deviceBound ? 'text-teal-700' : 'text-slate-400'}">${emp.deviceBound ? `ผูกมือถือแล้ว (…${escapeHtml(emp.deviceTail || '')})` : 'ยังไม่ผูกมือถือ'} • ${emp.hasPassword ? 'ตั้งรหัสผ่านแล้ว' : 'ยังไม่ตั้งรหัสผ่าน'}${emp.model ? `<br>📱 ${escapeHtml(emp.model)}${emp.opened ? ` • ${escapeHtml(emp.opened)}` : ''}` : ''}</div>${placesNote(emp)}`;
           return `
             <div class="badge-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
               <div class="hero-gradient text-white px-4 py-2.5">
@@ -6238,7 +6246,7 @@
         { target: '#gps-status-card', title: '1. ตรวจตำแหน่ง (GPS)',
           text: 'กล่องนี้บอกว่าคุณอยู่ในพื้นที่สหกรณ์หรือยัง ต้องขึ้นว่าอยู่ในพื้นที่ก่อนจึงจะลงเวลาได้ ถ้าเพิ่งเดินเข้ามาหรือยังไม่ขึ้น ให้กด “อัปเดต GPS”' },
         { target: '#btn-start-camera', title: '2. สแกนลงเวลา',
-          text: 'กดปุ่มนี้เพื่อเปิดกล้อง แล้วส่องไปที่ QR Code ของสหกรณ์ ระบบรู้เองว่าเป็นเวลาเข้าหรือออกงาน ตอนเข้างานให้ถ่ายรูปหน้าตัวเองเพื่อยืนยัน ตอนเลิกงานสแกนบัตรอย่างเดียว' },
+          text: 'กดปุ่มนี้เพื่อเปิดกล้อง แล้วส่องไปที่ QR Code บนบัตรของตัวเอง ระบบรู้เองว่าเป็นเวลาเข้าหรือออกงาน ตอนเข้างานให้ถ่ายรูปหน้าตัวเองเพื่อยืนยัน ตอนเลิกงานสแกนบัตรอย่างเดียว' },
         { target: '[data-tab="outing"]', title: '3. ออกนอกสำนักงาน',
           text: 'ถ้าต้องออกไปทำงานข้างนอกระหว่างวัน ให้มาที่เมนูนี้ สแกนบัตรตอนออกไป และสแกนบัตรอีกครั้งตอนกลับมา ไม่ต้องถ่ายรูป' },
         { target: '#tab-btn-kpi', title: '4. KPI ของฉัน',
